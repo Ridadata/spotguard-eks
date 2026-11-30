@@ -1,0 +1,66 @@
+# cluster/cluster.yaml — configuration eksctl (modèle rendu par envsubst dans scripts/10-create-cluster.sh)
+apiVersion: eksctl.io/v1alpha5
+kind: ClusterConfig
+
+metadata:
+  name: ${CLUSTER_NAME}
+  region: ${AWS_DEFAULT_REGION}
+  version: "${K8S_VERSION}"
+  tags:
+    karpenter.sh/discovery: ${CLUSTER_NAME}   # Karpenter retrouve sous-réseaux et security groups grâce à ce tag
+    project: ensah-spot-k8s                   # tag de répartition des coûts (Cost Explorer)
+
+# Le scheduler remplit d'abord les nœuds existants (cohérent avec la consolidation de Karpenter)
+kubeSchedulerConfig:
+  nodeResourcesFit:
+    scoringStrategy:
+      type: MostAllocated
+
+vpc:
+  nat:
+    gateway: Disable   # pas de NAT Gateway (facturée à l'heure) : les nœuds vont dans les sous-réseaux publics
+
+iam:
+  withOIDC: true
+  podIdentityAssociations:            # rôle IAM du contrôleur Karpenter via EKS Pod Identity
+  - namespace: "${KARPENTER_NAMESPACE}"
+    serviceAccountName: karpenter
+    roleName: ${CLUSTER_NAME}-karpenter
+    permissionPolicyARNs:
+    - arn:${AWS_PARTITION}:iam::${AWS_ACCOUNT_ID}:policy/KarpenterControllerNodeLifecyclePolicy-${CLUSTER_NAME}
+    - arn:${AWS_PARTITION}:iam::${AWS_ACCOUNT_ID}:policy/KarpenterControllerIAMIntegrationPolicy-${CLUSTER_NAME}
+    - arn:${AWS_PARTITION}:iam::${AWS_ACCOUNT_ID}:policy/KarpenterControllerEKSIntegrationPolicy-${CLUSTER_NAME}
+    - arn:${AWS_PARTITION}:iam::${AWS_ACCOUNT_ID}:policy/KarpenterControllerInterruptionPolicy-${CLUSTER_NAME}
+    - arn:${AWS_PARTITION}:iam::${AWS_ACCOUNT_ID}:policy/KarpenterControllerResourceDiscoveryPolicy-${CLUSTER_NAME}
+    - arn:${AWS_PARTITION}:iam::${AWS_ACCOUNT_ID}:policy/KarpenterControllerZonalShiftPolicy-${CLUSTER_NAME}
+
+# Autorise les nœuds lancés par Karpenter (rôle KarpenterNodeRole) à rejoindre le cluster
+iamIdentityMappings:
+- arn: "arn:${AWS_PARTITION}:iam::${AWS_ACCOUNT_ID}:role/KarpenterNodeRole-${CLUSTER_NAME}"
+  username: system:node:{{EC2PrivateDNSName}}
+  groups:
+  - system:bootstrappers
+  - system:nodes
+
+# Groupe "système" stable (On-Demand) : Karpenter, CoreDNS, Prometheus/Grafana, sonde de test.
+# Les applications iront sur les nœuds Spot créés par Karpenter.
+managedNodeGroups:
+- name: system-od
+  instanceType: t3.large          # 2 vCPU / 8 Gio
+  amiFamily: AmazonLinux2023
+  desiredCapacity: 1              # passer à 2 (et Karpenter replicas=2) si votre quota On-Demand >= 8 vCPU
+  minSize: 1
+  maxSize: 2
+  volumeSize: 30
+  volumeType: gp3
+  labels:
+    role: system
+  tags:
+    project: ensah-spot-k8s
+
+zonalShiftConfig:
+  enabled: ${ENABLE_ZONAL_SHIFT}
+
+addons:
+- name: eks-pod-identity-agent
+- name: metrics-server            # add-on communautaire EKS (nécessaire pour le HPA)

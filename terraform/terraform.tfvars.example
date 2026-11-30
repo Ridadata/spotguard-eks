@@ -1,0 +1,6 @@
+# Copier en terraform.tfvars (fichier ignoré par Git) puis adapter
+region             = "us-east-1"
+cluster_name       = "spot-k8s-ensah"
+alert_email        = "votre.adresse@exemple.com"
+monthly_budget_usd = 20
+enable_fis         = true # false si votre compte n'a pas accès à AWS FIS

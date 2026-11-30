@@ -1,0 +1,35 @@
+# Sonde de disponibilité : 2 requêtes/s vers le Service, depuis le nœud système (jamais interrompu).
+# Analyse : ./scripts/availability-report.sh 15m
+apiVersion: v1
+kind: Pod
+metadata:
+  name: prober
+  namespace: demo
+  labels:
+    app: prober
+spec:
+  nodeSelector:
+    role: system
+  restartPolicy: Always
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 65534
+  containers:
+    - name: probe
+      image: public.ecr.aws/docker/library/busybox:1.37
+      command: ["/bin/sh", "-c"]
+      args:
+        - |
+          echo "Sonde : 2 req/s vers http://spot-demo.demo.svc.cluster.local/"
+          while true; do
+            if out=$(wget -q -O- -T 2 http://spot-demo.demo.svc.cluster.local/ 2>/dev/null); then
+              echo "$(date -u +%H:%M:%S) OK $out"
+            else
+              echo "$(date -u +%H:%M:%S) ERREUR"
+            fi
+            sleep 0.5
+          done
+      resources:
+        requests:
+          cpu: 10m
+          memory: 16Mi

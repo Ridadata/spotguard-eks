@@ -1,0 +1,28 @@
+# L'application lit les labels de SON nœud (Spot/On-Demand, type, zone) : droit minimal "get nodes".
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: spot-demo
+  namespace: demo
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: spot-demo-node-reader
+rules:
+  - apiGroups: [""]
+    resources: ["nodes"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: spot-demo-node-reader
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: spot-demo-node-reader
+subjects:
+  - kind: ServiceAccount
+    name: spot-demo
+    namespace: demo

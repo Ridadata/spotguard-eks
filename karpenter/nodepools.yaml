@@ -1,0 +1,111 @@
+# karpenter/nodepools.yaml — modèle rendu par envsubst ('${CLUSTER_NAME} ${ALIAS_VERSION}')
+# 1 EC2NodeClass (comment lancer les instances) + 2 NodePools (quelles instances lancer) :
+#   - "spot"      (poids 100) : capacité Spot diversifiée, utilisée en priorité
+#   - "on-demand" (poids 10)  : repli automatique si le Spot est indisponible ou si la limite Spot est atteinte
+apiVersion: karpenter.k8s.aws/v1
+kind: EC2NodeClass
+metadata:
+  name: default
+spec:
+  role: "KarpenterNodeRole-${CLUSTER_NAME}"
+  amiSelectorTerms:
+    - alias: "al2023@${ALIAS_VERSION}"
+  subnetSelectorTerms:
+    - tags:                                   # les 2 tags doivent être présents (ET) :
+        karpenter.sh/discovery: "${CLUSTER_NAME}"
+        kubernetes.io/role/elb: "1"            # = sous-réseaux PUBLICS (pas de NAT Gateway dans ce projet)
+  securityGroupSelectorTerms:
+    - tags:
+        karpenter.sh/discovery: "${CLUSTER_NAME}"
+  associatePublicIPAddress: true
+  blockDeviceMappings:
+    - deviceName: /dev/xvda
+      ebs:
+        volumeSize: 20Gi
+        volumeType: gp3
+        encrypted: true
+        deleteOnTermination: true
+  tags:
+    project: ensah-spot-k8s
+---
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata:
+  name: spot
+spec:
+  weight: 100
+  template:
+    metadata:
+      labels:
+        workload: apps
+    spec:
+      nodeClassRef:
+        group: karpenter.k8s.aws
+        kind: EC2NodeClass
+        name: default
+      requirements:
+        - key: karpenter.sh/capacity-type
+          operator: In
+          values: ["spot"]
+        - key: kubernetes.io/arch
+          operator: In
+          values: ["amd64"]
+        - key: kubernetes.io/os
+          operator: In
+          values: ["linux"]
+        - key: karpenter.k8s.aws/instance-category      # diversification : familles c, m, r ...
+          operator: In
+          values: ["c", "m", "r"]
+        - key: karpenter.k8s.aws/instance-generation    # ... de génération 5 et plus (c5, m6i, r7a, ...)
+          operator: Gt
+          values: ["4"]
+        - key: karpenter.k8s.aws/instance-cpu           # tailles "large" (2 vCPU) : adapté au quota de 5 vCPU
+          operator: In
+          values: ["2"]                                 # quota augmenté ? -> ["2", "4"]
+      expireAfter: 720h
+  limits:
+    cpu: "4"            # <= quota "All Standard Spot Instance Requests" (5 vCPU par défaut)
+  disruption:
+    consolidationPolicy: WhenEmptyOrUnderutilized
+    consolidateAfter: 1m
+---
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata:
+  name: on-demand
+spec:
+  weight: 10
+  template:
+    metadata:
+      labels:
+        workload: apps
+    spec:
+      nodeClassRef:
+        group: karpenter.k8s.aws
+        kind: EC2NodeClass
+        name: default
+      requirements:
+        - key: karpenter.sh/capacity-type
+          operator: In
+          values: ["on-demand"]
+        - key: kubernetes.io/arch
+          operator: In
+          values: ["amd64"]
+        - key: kubernetes.io/os
+          operator: In
+          values: ["linux"]
+        - key: karpenter.k8s.aws/instance-category
+          operator: In
+          values: ["c", "m", "r"]
+        - key: karpenter.k8s.aws/instance-generation
+          operator: Gt
+          values: ["4"]
+        - key: karpenter.k8s.aws/instance-cpu
+          operator: In
+          values: ["2"]
+      expireAfter: 720h
+  limits:
+    cpu: "2"            # 2 vCPU (système) + 2 vCPU (repli) <= quota On-Demand de 5 vCPU par défaut
+  disruption:
+    consolidationPolicy: WhenEmptyOrUnderutilized
+    consolidateAfter: 1m

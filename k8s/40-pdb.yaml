@@ -1,0 +1,11 @@
+# Au plus 1 pod indisponible à la fois pendant un drain (interruption Spot, consolidation...)
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: spot-demo
+  namespace: demo
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: spot-demo

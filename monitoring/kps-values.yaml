@@ -1,0 +1,47 @@
+# kube-prometheus-stack — valeurs pour un petit cluster de démonstration.
+# Tous les composants de supervision restent sur le nœud système On-Demand (role=system) :
+# une interruption Spot ne doit pas faire perdre les métriques qui la mesurent.
+alertmanager:
+  enabled: false
+
+grafana:
+  defaultDashboardsTimezone: browser
+  nodeSelector:
+    role: system
+
+prometheusOperator:
+  nodeSelector:
+    role: system
+
+prometheus:
+  prometheusSpec:
+    nodeSelector:
+      role: system
+    retention: 2d
+    scrapeInterval: 15s
+    resources:
+      requests:
+        cpu: 200m
+        memory: 512Mi
+      limits:
+        memory: 1536Mi
+    # Collecter TOUS les ServiceMonitor/PodMonitor du cluster (Karpenter, application spot-demo)
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+
+kube-state-metrics:
+  nodeSelector:
+    role: system
+  # Exporter ces labels de nœuds dans kube_node_labels (tableau de bord Spot vs On-Demand et coûts)
+  metricLabelsAllowlist:
+    - nodes=[karpenter.sh/capacity-type,karpenter.sh/nodepool,node.kubernetes.io/instance-type,topology.kubernetes.io/zone,eks.amazonaws.com/capacityType,role,workload]
+
+# Plan de contrôle géré par AWS : ces composants ne sont pas accessibles sur EKS
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeProxy:
+  enabled: false

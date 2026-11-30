@@ -1,0 +1,50 @@
+# Terraform : état local, plans, cache des providers, variables personnelles
+# (on versionne .terraform.lock.hcl : il fige les versions des providers)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+*.tfvars
+*.tfvars.json
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Fichiers générés
+*.rendered.yaml
+monitoring/karpenter-*-dashboard.json
+results/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Secrets et identifiants : ne JAMAIS versionner
+.env
+.env.*
+env.local.sh
+*.pem
+*.key
+*.p12
+*.pfx
+kubeconfig
+*.kubeconfig
+.kube/
+.aws/
+credentials
+
+# Éditeurs et systèmes
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,15 @@
+# Force LF everywhere: bash scripts run on Linux/WSL/macOS (CRLF breaks them)
+* text=auto eol=lf
+# Binary files: never convert
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.zip binary
+*.gz binary
+*.mp4 binary
+*.pptx binary
+*.docx binary
+*.xlsx binary

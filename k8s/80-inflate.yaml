@@ -1,0 +1,32 @@
+# Charge "vide" (image pause) qui réserve 1 vCPU par pod : sert à forcer Karpenter à créer des nœuds.
+# kubectl -n demo scale deploy/inflate --replicas=1   (puis 0 pour observer la consolidation)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: inflate
+  namespace: demo
+spec:
+  replicas: 0
+  selector:
+    matchLabels:
+      app: inflate
+  template:
+    metadata:
+      labels:
+        app: inflate
+    spec:
+      terminationGracePeriodSeconds: 0
+      nodeSelector:
+        workload: apps
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 3000
+        fsGroup: 2000
+      containers:
+        - name: inflate
+          image: public.ecr.aws/eks-distro/kubernetes/pause:3.7
+          resources:
+            requests:
+              cpu: "1"
+          securityContext:
+            allowPrivilegeEscalation: false

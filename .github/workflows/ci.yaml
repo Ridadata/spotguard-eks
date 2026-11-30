@@ -1,0 +1,34 @@
+# Intégration continue : vérifie le code à chaque push / pull request (aucun accès AWS nécessaire)
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Python — syntaxe de l'application et des scripts
+        run: python3 -m py_compile app/app.py scripts/cost_analysis.py monitoring/gen_dashboard.py
+
+      - name: Shell — syntaxe des scripts
+        run: for f in scripts/*.sh env.sh; do bash -n "$f"; done
+
+      - uses: hashicorp/setup-terraform@v4
+
+      - name: Terraform — format et validation
+        run: |
+          terraform -chdir=terraform fmt -check -recursive
+          terraform -chdir=terraform init -backend=false -input=false
+          terraform -chdir=terraform validate
+
+      - name: Kubernetes — validation des manifestes (kubeconform)
+        run: |
+          curl -sSL https://github.com/yannh/kubeconform/releases/latest/download/kubeconform-linux-amd64.tar.gz | tar xz kubeconform
+          ./kubeconform -strict -summary -ignore-missing-schemas k8s/*.yaml
+
+      - name: Docker — construction de l'image
+        run: docker build --platform linux/amd64 -t spot-demo:ci app/

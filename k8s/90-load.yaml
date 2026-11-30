@@ -1,0 +1,32 @@
+# (Optionnel) Générateur de charge pour le test HPA : chaque pod appelle /burn en boucle.
+# kubectl -n demo scale deploy/load --replicas=4   (puis 0)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: load
+  namespace: demo
+spec:
+  replicas: 0
+  selector:
+    matchLabels:
+      app: load
+  template:
+    metadata:
+      labels:
+        app: load
+    spec:
+      nodeSelector:
+        role: system
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+      containers:
+        - name: load
+          image: public.ecr.aws/docker/library/busybox:1.37
+          command: ["/bin/sh", "-c"]
+          args:
+            - while true; do wget -q -O /dev/null -T 5 "http://spot-demo.demo.svc.cluster.local/burn?ms=150"; done
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi

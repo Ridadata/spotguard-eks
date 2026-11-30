@@ -1,0 +1,14 @@
+# Prometheus (kube-prometheus-stack) collecte /metrics de chaque pod spot-demo toutes les 15 s
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: spot-demo
+  namespace: demo
+spec:
+  selector:
+    matchLabels:
+      app: spot-demo
+  podMetricsEndpoints:
+    - port: http
+      path: /metrics
+      interval: 15s

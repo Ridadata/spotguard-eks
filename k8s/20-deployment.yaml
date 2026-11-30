@@ -1,0 +1,77 @@
+# Modèle rendu par : envsubst '${ECR_REPO} ${IMAGE_TAG}' < k8s/20-deployment.yaml | kubectl apply -f -
+# 6 réplicas x 500m CPU : un nœud "large" (2 vCPU) en accueille 3 -> Karpenter lance exactement 2 nœuds Spot.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: spot-demo
+  namespace: demo
+  labels:
+    app: spot-demo
+spec:
+  replicas: 6
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app: spot-demo
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app: spot-demo
+    spec:
+      serviceAccountName: spot-demo
+      terminationGracePeriodSeconds: 30     # largement < 120 s (préavis d'interruption Spot)
+      nodeSelector:
+        workload: apps                      # uniquement sur les nœuds créés par Karpenter (Spot ou repli On-Demand)
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: ${ECR_REPO}:${IMAGE_TAG}
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+          resources:
+            requests:
+              cpu: 500m
+              memory: 64Mi
+            limits:
+              memory: 128Mi
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 2
+            failureThreshold: 1
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+            failureThreshold: 3
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5                  # laisse le temps au Service de retirer le pod avant SIGTERM
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
