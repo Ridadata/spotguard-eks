@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Local safety net while GitHub Free cannot protect private branches: block direct pushes to main.
+#
+# Install once per clone (after the initial push of main):
+#   cp .githooks/pre-push .git/hooks/pre-push && chmod +x .git/hooks/pre-push
+# Do NOT set core.hooksPath for this repo: a global core.hooksPath (with shims that delegate to
+# .git/hooks/<name>) would then be bypassed. Copying into .git/hooks works with or without one.
+while read -r _local_ref _local_sha remote_ref _remote_sha; do
+  if [ "${remote_ref}" = "refs/heads/main" ]; then
+    echo "pre-push: direct push to 'main' is blocked; push a feat/, fix/ or docs/ branch and open a PR." >&2
+    exit 1
+  fi
+done
+exit 0
