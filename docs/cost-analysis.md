@@ -1,0 +1,78 @@
+# Cost analysis
+
+## 1. Cost model
+
+C_total = C_EKS + C_system node + Σ C_Spot nodes + C_On-Demand fallback + C_public IPv4 + C_EBS
+(+ C_load balancer + C_FIS + C_data transfer)
+
+| Item (us-east-1) | Assumption | $/hour |
+|---|---|---|
+| EKS control plane | standard support, fixed | 0.100 |
+| System node | t3.large On-Demand at $0.0832/h | 0.083 |
+| 2 Spot application nodes | about $0.035/h each (c/m/r `.large`; measure with `make costs`) | ≈ 0.070 |
+| Public IPv4 addresses | 3 × $0.005 | 0.015 |
+| EBS gp3 volumes | 30 + 2 × 20 GB ≈ 70 GB at $0.08/GB-month | ≈ 0.008 |
+| **Total** | | **≈ 0.28** |
+| *Same cluster, application nodes On-Demand* | 2 × $0.085–0.096/h | ≈ 0.38–0.40 |
+
+- **Per session:** ~3 h running + ~40 min create/delete ≈ **$1**. Whole project (5–6 sessions) ≈ **$4–6**, an estimate.
+- **Fixed costs** (EKS control plane, system node) weigh a lot on a small cluster. The Spot saving applies
+  to the **application nodes**, about 60 %, and becomes decisive as the node count grows (see the projection).
+- **What Spot does not reduce:** the EKS control plane, EBS, public IPv4, data transfer, and a NAT gateway
+  (avoided here).
+
+## 2. Measured Spot and On-Demand prices: `scripts/cost_analysis.py`
+
+```bash
+python3 -m venv ~/.venvs/spot && ~/.venvs/spot/bin/pip install boto3 matplotlib   # once
+make costs PY=~/.venvs/spot/bin/python
+# outputs: results/prices.csv, results/projection.csv, results/spot_vs_ondemand.png
+```
+
+The script:
+
+- reads `DescribeSpotPriceHistory` (the price currently in effect in each zone) and the **AWS Price List**
+  API (On-Demand prices);
+- computes the saving per type;
+- projects the monthly cost of a 10-node cluster: 100 % On-Demand, 100 % Spot, and mixed (30 % On-Demand
+  as a guaranteed base, 70 % Spot).
+
+It only makes read-only calls and refuses root credentials or the wrong account. If the Price List API is
+denied, pass the On-Demand prices manually: `--od-prices c6i.large=0.085,m6i.large=0.096,...`.
+
+## 3. Live cluster cost
+
+- **Grafana**, "ENSAH" dashboard: *Karpenter node cost ($/h)*, *Same capacity at On-Demand price ($/h)* and
+  *Savings (%)*. They are computed from Karpenter's
+  `karpenter_cloudprovider_instance_type_offering_price_estimate` metric joined with the node labels exported
+  by kube-state-metrics.
+- **eks-node-viewer:** hourly price per node and projected monthly total.
+
+## 4. Real billed cost
+
+- **Billing → Cost allocation tags:** the owner activates `project`. It is set by eksctl, Karpenter, Terraform,
+  the Karpenter CloudFormation stack and FIS experiments, but only shows up about 24 h after activation.
+- **Cost Explorer:** group by *Purchase option* (Spot / On-Demand) and by *Service*, filtered on
+  `project = ensah-spot-k8s`. Data arrives with about 24 h delay, so capture it **at the end of the project**.
+  Auto-assigned public IPv4 addresses and data transfer cannot be tagged; they appear account-wide.
+
+## 5. Interruption risk (to weigh against the saving)
+
+- **Spot Instance Advisor** (<https://aws.amazon.com/ec2/spot/instance-advisor/>): historical interruption
+  frequency per type (< 5 %, 5–10 %, ...).
+- **Spot placement score** (1–10, probability of getting the capacity), a read-only call:
+
+  ```bash
+  aws ec2 get-spot-placement-scores --region us-east-1 --region-names us-east-1 --single-availability-zone \
+    --target-capacity 2 --instance-types c5.large c6i.large c6a.large m5.large m6i.large m6a.large r6i.large
+  ```
+
+## 6. Discussion points for the report
+
+- **Cost of resilience:** an On-Demand system node, extra replicas and fallback capacity. This small premium buys availability.
+- **Production mix:** Savings Plans or Reserved Instances for the stable base, **Spot** for the rest and the
+  peaks, On-Demand as the fallback.
+- **When not to use Spot:** single-instance databases, long non-restartable jobs, critical controllers,
+  applications that cannot stop cleanly in under 2 minutes.
+
+📸 `results/spot_vs_ondemand.png`, the projection table, Grafana cost panels, eks-node-viewer, Cost Explorer.
