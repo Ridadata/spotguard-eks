@@ -3,7 +3,7 @@
 # Optional tools that are missing are skipped locally but are REQUIRED in CI (CI=true).
 # Usage: ./scripts/local-checks.sh
 set -uo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 
 FAILED=0
 STRICT="${CI:-false}"

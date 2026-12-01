@@ -49,7 +49,7 @@ elif grep -qiE "VPCIdNotSpecified|default VPC" <<<"${OUT}"; then
   echo "  INCONCLUSIVE: no default VPC in ${REGION} for the dry run (not a blocker: eksctl creates its own VPC)."
 else
   echo "  WARNING: Spot launch refused:"
-  echo "${OUT}" | sed 's/^/    /'
+  while IFS= read -r line; do printf '    %s\n' "${line}"; done <<<"${OUT}"
   echo "  -> 'explicit deny' / 'service control policy' means a Free-plan account: the owner must upgrade"
   echo "     to the Paid plan (Console > Billing > Upgrade plan)."
 fi

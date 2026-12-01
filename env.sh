@@ -4,6 +4,11 @@
 # Personal, unversioned values (EXPECTED_ACCOUNT_ID, another profile name) live in env.local.sh:
 #   cp env.local.sh.example env.local.sh    # then edit it
 
+if [ "${BASH_SOURCE[0]}" = "${0}" ]; then
+  echo "Source this file instead of running it: source ./env.sh" >&2
+  exit 1
+fi
+
 # The AWS account belongs to a friend: NEVER use the default profile.
 export AWS_PROFILE="ensah"
 if [ -f ./env.local.sh ]; then
@@ -25,18 +30,18 @@ export PROJECT_TAG="ensah-spot-k8s"     # value of the "project" cost allocation
 # Identity guard: right profile, right account, never root.
 if ! _ident="$(aws sts get-caller-identity --query '[Account,Arn]' --output text 2>/dev/null)"; then
   echo "ERROR: AWS profile '${AWS_PROFILE}' is not usable (keys, MFA or expired session?)" >&2
-  return 1 2>/dev/null || exit 1
+  return 1
 fi
 read -r AWS_ACCOUNT_ID _arn <<<"${_ident}"
 export AWS_ACCOUNT_ID
 case "${_arn}" in
   *:root)
     echo "ERROR: root credentials are not allowed" >&2
-    return 1 2>/dev/null || exit 1 ;;
+    return 1 ;;
 esac
 if [ "${AWS_ACCOUNT_ID}" != "${EXPECTED_ACCOUNT_ID:-}" ]; then
   echo "ERROR: account ${AWS_ACCOUNT_ID} does not match EXPECTED_ACCOUNT_ID (see env.local.sh)" >&2
-  return 1 2>/dev/null || exit 1
+  return 1
 fi
 unset _ident _arn
 
@@ -48,7 +53,7 @@ ALIAS_VERSION="$(aws ssm get-parameter --name "/aws/service/eks/optimized-ami/${
 export ALIAS_VERSION
 if [ -z "${ALIAS_VERSION}" ]; then
   echo "ERROR: could not resolve the EKS AL2023 AMI version" >&2
-  return 1 2>/dev/null || exit 1
+  return 1
 fi
 
 echo "Profile=${AWS_PROFILE}  Account=****${AWS_ACCOUNT_ID: -4}  Region=${AWS_DEFAULT_REGION}  Cluster=${CLUSTER_NAME}"

@@ -5,7 +5,7 @@
 #   ./scripts/check-leftovers.sh --all   end of the project (nothing at all may remain)
 # Filters on this project's names and tags only: the account owner's own resources are never counted.
 set -uo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 # shellcheck source=scripts/lib/common.sh
 . scripts/lib/common.sh
 require_aws
@@ -19,7 +19,7 @@ check() {  # check "label" command... : prints what remains and counts it
   out="$("$@" 2>/dev/null | tr '\t' ' ' | grep -vE '^\s*(None)?\s*$')"
   if [ -n "${out}" ]; then
     echo "!! ${label}"
-    sed 's/^/     /' <<<"${out}"
+    while IFS= read -r line; do printf '     %s\n' "${line}"; done <<<"${out}"
     LEFT=$((LEFT + 1))
   else
     echo "OK ${label}"

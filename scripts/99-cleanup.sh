@@ -5,7 +5,7 @@
 # Best effort: keeps going on errors, then exits 1 if anything is left (see scripts/check-leftovers.sh).
 # ASSUME_YES=1 skips the confirmation.
 set -uo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 # shellcheck source=scripts/lib/common.sh
 . scripts/lib/common.sh
 require_aws
