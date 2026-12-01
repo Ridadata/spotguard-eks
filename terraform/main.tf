@@ -1,11 +1,11 @@
-# Ressources "socle" du projet, indépendantes du cycle de vie du cluster :
-#   - un dépôt ECR pour l'image Docker de l'application
-#   - un budget AWS avec alertes e-mail (garde-fou financier)
+# Project "foundation" resources, independent from the cluster life cycle (they survive each session):
+#   - an ECR repository for the application image
+#   - AWS budgets with e-mail alerts (financial safety net for the account owner)
 
 resource "aws_ecr_repository" "app" {
   name                 = "${var.cluster_name}/spot-demo"
   image_tag_mutability = "MUTABLE"
-  force_delete         = true # permet "terraform destroy" même s'il reste des images
+  force_delete         = true # lets "terraform destroy" succeed even if images remain
 
   image_scanning_configuration {
     scan_on_push = true
@@ -18,7 +18,7 @@ resource "aws_ecr_lifecycle_policy" "app" {
   policy = jsonencode({
     rules = [{
       rulePriority = 1
-      description  = "Conserver uniquement les 5 images les plus récentes"
+      description  = "Keep only the 5 most recent images"
       selection = {
         tagStatus   = "any"
         countType   = "imageCountMoreThan"
@@ -31,6 +31,7 @@ resource "aws_ecr_lifecycle_policy" "app" {
   })
 }
 
+# Account-wide budget: catches EVERY cost, including untaggable ones (public IPv4, data transfer).
 resource "aws_budgets_budget" "monthly" {
   name         = "${var.cluster_name}-budget"
   budget_type  = "COST"
@@ -38,8 +39,8 @@ resource "aws_budgets_budget" "monthly" {
   limit_unit   = "USD"
   time_unit    = "MONTHLY"
 
-  # Avec des crédits AWS, le coût "net" reste à 0 $ : on suit donc le coût brut (crédits exclus),
-  # sinon l'alerte ne se déclencherait jamais.
+  # With AWS credits the "net" cost stays at $0: track the gross cost (credits excluded),
+  # otherwise the alert would never fire.
   cost_types {
     include_credit = false
     include_refund = false
@@ -50,7 +51,7 @@ resource "aws_budgets_budget" "monthly" {
     threshold                  = 50
     threshold_type             = "PERCENTAGE"
     notification_type          = "ACTUAL"
-    subscriber_email_addresses = [var.alert_email]
+    subscriber_email_addresses = var.alert_emails
   }
 
   notification {
@@ -58,7 +59,7 @@ resource "aws_budgets_budget" "monthly" {
     threshold                  = 80
     threshold_type             = "PERCENTAGE"
     notification_type          = "ACTUAL"
-    subscriber_email_addresses = [var.alert_email]
+    subscriber_email_addresses = var.alert_emails
   }
 
   notification {
@@ -66,6 +67,43 @@ resource "aws_budgets_budget" "monthly" {
     threshold                  = 100
     threshold_type             = "PERCENTAGE"
     notification_type          = "FORECASTED"
-    subscriber_email_addresses = [var.alert_email]
+    subscriber_email_addresses = var.alert_emails
+  }
+}
+
+# Optional project-only budget: isolates this project's spend from the owner's other workloads.
+# Requires the "project" cost allocation tag to be activated (Billing > Cost allocation tags).
+resource "aws_budgets_budget" "project" {
+  count        = var.enable_project_budget ? 1 : 0
+  name         = "${var.cluster_name}-project-budget"
+  budget_type  = "COST"
+  limit_amount = tostring(var.project_budget_usd)
+  limit_unit   = "USD"
+  time_unit    = "MONTHLY"
+
+  cost_filter {
+    name   = "TagKeyValue"
+    values = [format("user:project$%s", var.project_tag)] # TagKeyValue format: user:<key>$<value>
+  }
+
+  cost_types {
+    include_credit = false
+    include_refund = false
+  }
+
+  notification {
+    comparison_operator        = "GREATER_THAN"
+    threshold                  = 50
+    threshold_type             = "PERCENTAGE"
+    notification_type          = "ACTUAL"
+    subscriber_email_addresses = var.alert_emails
+  }
+
+  notification {
+    comparison_operator        = "GREATER_THAN"
+    threshold                  = 100
+    threshold_type             = "PERCENTAGE"
+    notification_type          = "FORECASTED"
+    subscriber_email_addresses = var.alert_emails
   }
 }

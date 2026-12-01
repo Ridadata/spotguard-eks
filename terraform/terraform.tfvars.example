@@ -1,6 +1,15 @@
-# Copier en terraform.tfvars (fichier ignoré par Git) puis adapter
-region             = "us-east-1"
-cluster_name       = "spot-k8s-ensah"
-alert_email        = "votre.adresse@exemple.com"
+# Copy to terraform.tfvars (ignored by Git), then edit.
+region       = "us-east-1"
+cluster_name = "spot-k8s-ensah"
+
+# Budget alerts go to BOTH of you: the person running the project and the AWS account owner.
+alert_emails = ["your.address@example.com", "account.owner@example.com"]
+
+# Account-wide budget: agree on it with the owner (their usual monthly spend + ~15 USD for the project).
 monthly_budget_usd = 20
-enable_fis         = true # false si votre compte n'a pas accès à AWS FIS
+
+# Project-only budget, filtered on the "project" tag (activate that cost allocation tag first).
+enable_project_budget = false
+project_budget_usd    = 10
+
+enable_fis = true # false if the account has no access to AWS FIS
