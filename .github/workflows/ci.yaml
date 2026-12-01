@@ -1,34 +1,51 @@
-# Intégration continue : vérifie le code à chaque push / pull request (aucun accès AWS nécessaire)
+# Continuous integration: static checks and unit tests on every pull request and every push to main.
+# No AWS credentials here: nothing can be created or billed from CI.
 name: ci
 
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  KUBECONFORM_VERSION: v0.8.0
+  GITLEAKS_VERSION: 8.30.1
 
 jobs:
   verifier:
+    name: verifier
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
 
-      - name: Python — syntaxe de l'application et des scripts
-        run: python3 -m py_compile app/app.py scripts/cost_analysis.py monitoring/gen_dashboard.py
-
-      - name: Shell — syntaxe des scripts
-        run: for f in scripts/*.sh env.sh; do bash -n "$f"; done
-
       - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_wrapper: false
 
-      - name: Terraform — format et validation
+      - name: Install pinned tools (kubeconform, gitleaks)
         run: |
-          terraform -chdir=terraform fmt -check -recursive
+          curl -sSL "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz" \
+            | sudo tar xz -C /usr/local/bin kubeconform
+          curl -sSL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
+            | sudo tar xz -C /usr/local/bin gitleaks
+          kubeconform -v && gitleaks version && shellcheck --version | head -2
+
+      - name: Local checks (shell, Python + unit tests, YAML, kubeconform, terraform fmt, secrets)
+        run: ./scripts/local-checks.sh
+
+      - name: Terraform validate
+        run: |
           terraform -chdir=terraform init -backend=false -input=false
           terraform -chdir=terraform validate
 
-      - name: Kubernetes — validation des manifestes (kubeconform)
-        run: |
-          curl -sSL https://github.com/yannh/kubeconform/releases/latest/download/kubeconform-linux-amd64.tar.gz | tar xz kubeconform
-          ./kubeconform -strict -summary -ignore-missing-schemas k8s/*.yaml
-
-      - name: Docker — construction de l'image
+      - name: Docker build
         run: docker build --platform linux/amd64 -t spot-demo:ci app/
