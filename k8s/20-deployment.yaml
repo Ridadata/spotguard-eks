@@ -1,5 +1,5 @@
-# Modèle rendu par : envsubst '${ECR_REPO} ${IMAGE_TAG}' < k8s/20-deployment.yaml | kubectl apply -f -
-# 6 réplicas x 500m CPU : un nœud "large" (2 vCPU) en accueille 3 -> Karpenter lance exactement 2 nœuds Spot.
+# Template rendered by: envsubst '${ECR_REPO} ${IMAGE_TAG}' < k8s/20-deployment.yaml | kubectl apply -f -
+# 6 replicas x 500m CPU: a "large" node (2 vCPU) fits 3 of them -> Karpenter launches exactly 2 Spot nodes.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -7,6 +7,8 @@ metadata:
   namespace: demo
   labels:
     app: spot-demo
+    app.kubernetes.io/name: spot-demo
+    app.kubernetes.io/part-of: spot-k8s-ensah
 spec:
   replicas: 6
   revisionHistoryLimit: 3
@@ -22,11 +24,20 @@ spec:
     metadata:
       labels:
         app: spot-demo
+        app.kubernetes.io/name: spot-demo
+        app.kubernetes.io/part-of: spot-k8s-ensah
     spec:
       serviceAccountName: spot-demo
-      terminationGracePeriodSeconds: 30     # largement < 120 s (préavis d'interruption Spot)
+      terminationGracePeriodSeconds: 30     # well below the 120 s Spot interruption notice
       nodeSelector:
-        workload: apps                      # uniquement sur les nœuds créés par Karpenter (Spot ou repli On-Demand)
+        workload: apps                      # only on Karpenter nodes (Spot, or On-Demand fallback)
+      topologySpreadConstraints:            # prefer spreading replicas across the 2 zones
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: spot-demo
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
@@ -59,17 +70,19 @@ spec:
               path: /readyz
               port: http
             periodSeconds: 2
-            failureThreshold: 1
+            timeoutSeconds: 2
+            failureThreshold: 2               # tolerate one slow answer under CPU load (test T6)
           livenessProbe:
             httpGet:
               path: /healthz
               port: http
             periodSeconds: 10
+            timeoutSeconds: 2
             failureThreshold: 3
           lifecycle:
             preStop:
               sleep:
-                seconds: 5                  # laisse le temps au Service de retirer le pod avant SIGTERM
+                seconds: 5                  # lets the Service drop the pod before SIGTERM
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true

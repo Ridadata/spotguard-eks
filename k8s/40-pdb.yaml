@@ -1,4 +1,4 @@
-# Au plus 1 pod indisponible à la fois pendant un drain (interruption Spot, consolidation...)
+# At most 1 pod unavailable at a time during a drain (Spot interruption, consolidation...)
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:

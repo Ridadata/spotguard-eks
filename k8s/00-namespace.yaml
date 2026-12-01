@@ -4,3 +4,4 @@ metadata:
   name: demo
   labels:
     project: ensah-spot-k8s
+    app.kubernetes.io/part-of: spot-k8s-ensah

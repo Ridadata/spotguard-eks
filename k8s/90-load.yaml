@@ -1,5 +1,5 @@
-# (Optionnel) Générateur de charge pour le test HPA : chaque pod appelle /burn en boucle.
-# kubectl -n demo scale deploy/load --replicas=4   (puis 0)
+# (Optional, test T6) Load generator for the HPA test: each pod calls /burn in a loop.
+# kubectl -n demo scale deploy/load --replicas=4   (then 0)
 apiVersion: apps/v1
 kind: Deployment
 metadata:

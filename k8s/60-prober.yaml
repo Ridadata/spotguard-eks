@@ -1,5 +1,6 @@
-# Sonde de disponibilité : 2 requêtes/s vers le Service, depuis le nœud système (jamais interrompu).
-# Analyse : ./scripts/availability-report.sh 15m
+# Availability probe: ~2 requests/s to the Service, from the system node (never interrupted).
+# Each log line: "HH:MM:SS OK pod=... node=... capacity=..." or "HH:MM:SS FAIL".
+# Report: ./scripts/availability-report.sh 15m   (or an RFC 3339 start time, see the script)
 apiVersion: v1
 kind: Pod
 metadata:
@@ -20,12 +21,12 @@ spec:
       command: ["/bin/sh", "-c"]
       args:
         - |
-          echo "Sonde : 2 req/s vers http://spot-demo.demo.svc.cluster.local/"
+          echo "Probe: ~2 req/s to http://spot-demo.demo.svc.cluster.local/"
           while true; do
             if out=$(wget -q -O- -T 2 http://spot-demo.demo.svc.cluster.local/ 2>/dev/null); then
               echo "$(date -u +%H:%M:%S) OK $out"
             else
-              echo "$(date -u +%H:%M:%S) ERREUR"
+              echo "$(date -u +%H:%M:%S) FAIL"
             fi
             sleep 0.5
           done

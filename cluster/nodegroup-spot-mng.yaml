@@ -1,8 +1,8 @@
-# (Variante / comparaison) Groupe de nœuds Spot GÉRÉ par EKS, sans Karpenter.
-# EKS configure l'Auto Scaling Group avec la stratégie capacity-optimized et le Capacity Rebalancing.
-# Création : envsubst '${CLUSTER_NAME} ${AWS_DEFAULT_REGION}' < cluster/nodegroup-spot-mng.yaml > /tmp/ng.yaml
-#            eksctl create nodegroup -f /tmp/ng.yaml
-# Suppression : eksctl delete nodegroup --cluster ${CLUSTER_NAME} --name spot-mng --wait
+# (Variant / comparison) Spot node group MANAGED by EKS, without Karpenter.
+# EKS configures the Auto Scaling Group with the capacity-optimized strategy and Capacity Rebalancing.
+# Create: envsubst '${CLUSTER_NAME} ${AWS_DEFAULT_REGION}' < cluster/nodegroup-spot-mng.yaml > /tmp/ng.yaml
+#         eksctl create nodegroup -f /tmp/ng.yaml
+# Delete: eksctl delete nodegroup --cluster ${CLUSTER_NAME} --name spot-mng --wait
 apiVersion: eksctl.io/v1alpha5
 kind: ClusterConfig
 metadata:
@@ -13,7 +13,7 @@ managedNodeGroups:
   spot: true
   instanceTypes: ["c5.large", "c6i.large", "c6a.large", "m5.large", "m6i.large", "m6a.large"]
   amiFamily: AmazonLinux2023
-  desiredCapacity: 1        # 2 vCPU : attention au quota Spot (partagé avec Karpenter)
+  desiredCapacity: 1        # 2 vCPU: mind the Spot quota (shared with Karpenter)
   minSize: 0
   maxSize: 2
   volumeSize: 20
