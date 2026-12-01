@@ -3,4 +3,5 @@ kind: Namespace
 metadata:
   name: demo
   labels:
-    project: ensah-spot-k8s
+    project: spotguard
+    app.kubernetes.io/part-of: spotguard

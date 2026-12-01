@@ -1,4 +1,4 @@
-# L'application lit les labels de SON nœud (Spot/On-Demand, type, zone) : droit minimal "get nodes".
+# The app reads the labels of ITS node (Spot/On-Demand, type, zone): least privilege is "get nodes".
 apiVersion: v1
 kind: ServiceAccount
 metadata:

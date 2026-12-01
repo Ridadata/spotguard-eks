@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
-"""cost_analysis.py — Analyse des coûts Spot vs On-Demand (projet ENSAH, Kubernetes sur EC2 Spot).
+"""cost_analysis.py — Spot vs On-Demand cost analysis (SpotGuard: Kubernetes on EC2 Spot).
 
-1) Récupère le prix Spot actuel de chaque type d'instance dans chaque zone (API EC2)
-   et le prix On-Demand (API AWS Price List).
-2) Calcule l'économie Spot (%) par type et le coût mensuel d'un nœud (730 h).
-3) Projette le coût mensuel d'un cluster de N nœuds : 100 % On-Demand, 100 % Spot, mixte.
+1) Fetches the current Spot price of each instance type in each Availability Zone (EC2 API)
+   and the On-Demand price (AWS Price List API).
+2) Computes the Spot saving (%) per type and the monthly cost of one node (730 h).
+3) Projects the monthly cost of an N-node cluster: 100 % On-Demand, 100 % Spot, mixed.
 
-Sorties : tableau dans le terminal + results/prices.csv, results/projection.csv,
-          results/spot_vs_ondemand.png (si matplotlib est installé)
+Outputs: a table in the terminal + results/prices.csv, results/projection.csv,
+         results/spot_vs_ondemand.png (when matplotlib is installed)
 
-Exemple :
-  pip install boto3 matplotlib
-  python3 scripts/cost_analysis.py --region us-east-1 --nodes 10 --od-share 0.3
+Read-only: only Describe*/GetProducts calls. Uses AWS_PROFILE (see env.sh).
+
+Example:
+  python3 -m venv ~/.venvs/spot && ~/.venvs/spot/bin/pip install boto3 matplotlib
+  ~/.venvs/spot/bin/python scripts/cost_analysis.py --region us-east-1 --nodes 10 --od-share 0.3
 """
 import argparse
 import csv
@@ -22,13 +24,13 @@ import sys
 from datetime import datetime, timezone
 
 HOURS_PER_MONTH = 730
-EKS_CONTROL_PLANE_USD_H = 0.10  # cluster EKS en "standard support"
+EKS_CONTROL_PLANE_USD_H = 0.10  # EKS cluster in "standard support"
 DEFAULT_TYPES = ("c5.large,c6i.large,c6a.large,c7i.large,m5.large,m6i.large,"
                  "m6a.large,m7i.large,r5.large,r6i.large")
 
 
 def spot_prices(ec2, types):
-    """Dernier prix Spot connu par (type, zone). StartTime=maintenant renvoie le prix en vigueur."""
+    """Latest known Spot price per (type, zone). StartTime=now returns the price currently in effect."""
     latest = {}
     paginator = ec2.get_paginator("describe_spot_price_history")
     for page in paginator.paginate(InstanceTypes=types, ProductDescriptions=["Linux/UNIX"],
@@ -44,7 +46,7 @@ def spot_prices(ec2, types):
 
 
 def parse_on_demand(price_list):
-    """Extrait le prix horaire USD d'une réponse Price List (liste de documents JSON)."""
+    """Extract the hourly USD price from a Price List response (list of JSON documents)."""
     for raw in price_list:
         product = json.loads(raw) if isinstance(raw, str) else raw
         for term in product.get("terms", {}).get("OnDemand", {}).values():
@@ -94,7 +96,7 @@ def build_rows(types, spot, on_demand):
 
 
 def projection(rows, nodes, od_share):
-    """Cluster de `nodes` nœuds applicatifs, prix moyen d'un panier diversifié de types."""
+    """Cluster of `nodes` application nodes, average price of a diversified basket of types."""
     valid = [r for r in rows if r["on_demand_usd_h"] and r["spot_avg_usd_h"] is not None]
     if not valid:
         return []
@@ -102,9 +104,9 @@ def projection(rows, nodes, od_share):
     spot_h = statistics.mean(r["spot_avg_usd_h"] for r in valid)
     n_od = round(nodes * od_share)
     scenarios = [
-        ("100 % On-Demand", nodes * od_h),
-        ("100 % Spot", nodes * spot_h),
-        (f"Mixte : {n_od} On-Demand + {nodes - n_od} Spot", n_od * od_h + (nodes - n_od) * spot_h),
+        ("100% On-Demand", nodes * od_h),
+        ("100% Spot", nodes * spot_h),
+        (f"Mixed: {n_od} On-Demand + {nodes - n_od} Spot", n_od * od_h + (nodes - n_od) * spot_h),
     ]
     base = scenarios[0][1]
     return [{
@@ -116,20 +118,20 @@ def projection(rows, nodes, od_share):
 
 
 def fmt(value, pattern="{:.4f}"):
-    return "n/d" if value is None else pattern.format(value)
+    return "n/a" if value is None else pattern.format(value)
 
 
 def print_tables(rows, proj, region):
-    print(f"\nPrix Linux en {region} au {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC (USD/heure)")
-    print(f"{'Type':<12}{'On-Demand':>11}{'Spot min':>10}{'Spot moy':>10}{'Économie':>10}{'Zones':>7}  Zone la moins chère")
+    print(f"\nLinux prices in {region} at {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC (USD/hour)")
+    print(f"{'Type':<12}{'On-Demand':>11}{'Spot min':>10}{'Spot avg':>10}{'Saving':>10}{'Zones':>7}  Cheapest zone")
     for r in rows:
         print(f"{r['instance_type']:<12}{fmt(r['on_demand_usd_h']):>11}{fmt(r['spot_min_usd_h']):>10}"
               f"{fmt(r['spot_avg_usd_h']):>10}{fmt(r['saving_avg_pct'], '{:.1f} %'):>10}{r['zones']:>7}  {r['cheapest_zone']}")
     if proj:
-        print(f"\nProjection mensuelle ({HOURS_PER_MONTH} h), plan de contrôle EKS inclus ({EKS_CONTROL_PLANE_USD_H} $/h)")
+        print(f"\nMonthly projection ({HOURS_PER_MONTH} h), EKS control plane included ({EKS_CONTROL_PLANE_USD_H} $/h)")
         for p in proj:
-            print(f"  {p['scenario']:<38} {p['cluster_usd_month']:>9.2f} $/mois   "
-                  f"(économie sur les nœuds : {p['saving_on_nodes_pct']:.1f} %)")
+            print(f"  {p['scenario']:<38} {p['cluster_usd_month']:>9.2f} $/month   "
+                  f"(saving on nodes: {p['saving_on_nodes_pct']:.1f} %)")
 
 
 def write_csv(path, rows):
@@ -147,7 +149,7 @@ def write_chart(path, rows, region):
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
     except ImportError:
-        print("matplotlib absent : graphique non généré (pip install matplotlib)")
+        print("matplotlib not installed: chart skipped (pip install matplotlib)")
         return
     data = [r for r in rows if r["on_demand_usd_h"] and r["spot_avg_usd_h"] is not None]
     if not data:
@@ -155,43 +157,55 @@ def write_chart(path, rows, region):
     x = range(len(data))
     fig, ax = plt.subplots(figsize=(10, 4.5))
     ax.bar([i - 0.2 for i in x], [r["on_demand_usd_h"] for r in data], width=0.4, label="On-Demand")
-    ax.bar([i + 0.2 for i in x], [r["spot_avg_usd_h"] for r in data], width=0.4, label="Spot (moyenne des zones)")
+    ax.bar([i + 0.2 for i in x], [r["spot_avg_usd_h"] for r in data], width=0.4, label="Spot (average over zones)")
     for i, r in zip(x, data):
         ax.text(i + 0.2, r["spot_avg_usd_h"], f"-{r['saving_avg_pct']:.0f}%", ha="center", va="bottom", fontsize=8)
     ax.set_xticks(list(x))
     ax.set_xticklabels([r["instance_type"] for r in data], rotation=30, ha="right")
-    ax.set_ylabel("USD / heure")
-    ax.set_title(f"Prix Spot vs On-Demand — {region} — {datetime.now(timezone.utc):%Y-%m-%d}")
+    ax.set_ylabel("USD / hour")
+    ax.set_title(f"Spot vs On-Demand prices — {region} — {datetime.now(timezone.utc):%Y-%m-%d}")
     ax.legend()
     fig.tight_layout()
     fig.savefig(path, dpi=150)
-    print(f"Graphique : {path}")
+    print(f"Chart: {path}")
+
+
+def check_identity(session):
+    """Refuse root credentials and, when EXPECTED_ACCOUNT_ID is set, any other account."""
+    ident = session.client("sts").get_caller_identity()
+    if ident["Arn"].endswith(":root"):
+        sys.exit("ERROR: root credentials are not allowed")
+    expected = os.environ.get("EXPECTED_ACCOUNT_ID")
+    if expected and ident["Account"] != expected:
+        sys.exit("ERROR: wrong AWS account (does not match EXPECTED_ACCOUNT_ID)")
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Analyse des coûts Spot vs On-Demand")
+    ap = argparse.ArgumentParser(description="Spot vs On-Demand cost analysis")
     ap.add_argument("--region", default=os.environ.get("AWS_DEFAULT_REGION", "us-east-1"))
-    ap.add_argument("--types", default=DEFAULT_TYPES, help="types d'instances séparés par des virgules")
-    ap.add_argument("--nodes", type=int, default=10, help="taille du cluster pour la projection")
-    ap.add_argument("--od-share", type=float, default=0.3, help="part On-Demand du scénario mixte (0-1)")
-    ap.add_argument("--od-prices", default="", help="prix On-Demand manuels si l'API Price List est refusée")
-    ap.add_argument("--out", default="results", help="dossier de sortie")
+    ap.add_argument("--types", default=DEFAULT_TYPES, help="comma-separated instance types")
+    ap.add_argument("--nodes", type=int, default=10, help="cluster size for the projection")
+    ap.add_argument("--od-share", type=float, default=0.3, help="On-Demand share of the mixed scenario (0-1)")
+    ap.add_argument("--od-prices", default="", help="manual On-Demand prices if the Price List API is denied")
+    ap.add_argument("--out", default="results", help="output directory")
     args = ap.parse_args()
 
-    import boto3  # importé ici pour que --help fonctionne sans boto3
+    import boto3  # imported here so that --help works without boto3
 
+    session = boto3.Session()  # honours AWS_PROFILE (env.sh)
+    check_identity(session)
     types = [t.strip() for t in args.types.split(",") if t.strip()]
-    spot = spot_prices(boto3.client("ec2", region_name=args.region), types)
+    spot = spot_prices(session.client("ec2", region_name=args.region), types)
     on_demand = parse_overrides(args.od_prices)
     missing = [t for t in types if t not in on_demand]
     if missing:
-        pricing = boto3.client("pricing", region_name="us-east-1")  # point d'accès de l'API Price List
+        pricing = session.client("pricing", region_name="us-east-1")  # Price List API endpoint
         for itype in missing:
             try:
                 on_demand[itype] = on_demand_price(pricing, args.region, itype)
-            except Exception as exc:  # ex. AccessDenied sur certains comptes
-                print(f"[!] prix On-Demand indisponible pour {itype} ({exc}).\n"
-                      f"    Relancez avec --od-prices type=prix,... (prix lus sur la page EC2 On-Demand Pricing)",
+            except Exception as exc:  # e.g. AccessDenied on some accounts
+                print(f"[!] On-Demand price unavailable for {itype} ({exc}).\n"
+                      f"    Re-run with --od-prices type=price,... (prices from the EC2 On-Demand pricing page)",
                       file=sys.stderr)
                 if "AccessDenied" in str(exc):
                     break

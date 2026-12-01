@@ -1,13 +1,25 @@
 #!/usr/bin/env bash
-# Phase 4 — Contrôleur Karpenter (Helm) + EC2NodeClass + NodePools Spot / On-Demand.
+# Phase 4 — Karpenter controller (Helm) + EC2NodeClass + Spot / On-Demand NodePools.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-: "${CLUSTER_NAME:?lancez avant : source ./env.sh}"
+# shellcheck source=scripts/lib/common.sh
+. scripts/lib/common.sh
+require_aws
+require_kube
+: "${ALIAS_VERSION:?AMI alias version missing: run 'source ./env.sh' first}"
 
-# Rôle lié au service Spot (une seule fois par compte ; l'erreur "already exists" est normale)
+# A Pending pod without a nodeSelector would make Karpenter launch a Spot node for it and use the Spot budget.
+PENDING="$(kubectl get pods -A --field-selector=status.phase=Pending -o name)"
+if [ -n "${PENDING}" ]; then
+  echo "WARNING: Pending pods found. Once Karpenter runs, they may trigger a (billed) node:"
+  echo "${PENDING}"
+  confirm "Install Karpenter anyway?"
+fi
+
+# Spot service-linked role (once per account; "already exists" is expected)
 aws iam create-service-linked-role --aws-service-name spot.amazonaws.com >/dev/null 2>&1 || true
 
-# Téléchargement anonyme du chart depuis la galerie publique ECR
+# Anonymous chart pull from the ECR Public Gallery
 helm registry logout public.ecr.aws >/dev/null 2>&1 || true
 
 helm upgrade --install karpenter oci://public.ecr.aws/karpenter/karpenter \
@@ -24,5 +36,6 @@ helm upgrade --install karpenter oci://public.ecr.aws/karpenter/karpenter \
   --set serviceMonitor.enabled=true \
   --wait
 
+# shellcheck disable=SC2016  # literal list of the variables envsubst may replace
 envsubst '${CLUSTER_NAME} ${ALIAS_VERSION}' < karpenter/nodepools.yaml | kubectl apply -f -
 kubectl get ec2nodeclasses,nodepools

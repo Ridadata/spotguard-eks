@@ -1,11 +1,11 @@
 {
-  "title": "ENSAH — Kubernetes sur EC2 Spot",
-  "uid": "ensah-spot-k8s",
-  "description": "Projet n°2 — Cloud Computing / DataOps / MLOps (ENSAH 2026-2027)",
+  "title": "SpotGuard — Kubernetes on EC2 Spot",
+  "uid": "spotguard",
+  "description": "Project 2 — Cloud Computing / DataOps / MLOps (ENSAH 2026-2027)",
   "tags": [
     "spot",
     "karpenter",
-    "ensah"
+    "spotguard"
   ],
   "timezone": "browser",
   "editable": true,
@@ -20,7 +20,7 @@
     "list": [
       {
         "name": "datasource",
-        "label": "Source",
+        "label": "Data source",
         "type": "datasource",
         "query": "prometheus",
         "current": {},
@@ -37,7 +37,7 @@
   "panels": [
     {
       "type": "stat",
-      "title": "Nœuds Spot",
+      "title": "Spot nodes",
       "description": "",
       "gridPos": {
         "h": 4,
@@ -93,7 +93,7 @@
     },
     {
       "type": "stat",
-      "title": "Nœuds On-Demand (repli Karpenter)",
+      "title": "On-Demand nodes (Karpenter fallback)",
       "description": "",
       "gridPos": {
         "h": 4,
@@ -149,7 +149,7 @@
     },
     {
       "type": "stat",
-      "title": "Nœuds système (On-Demand)",
+      "title": "System nodes (On-Demand)",
       "description": "",
       "gridPos": {
         "h": 4,
@@ -205,8 +205,8 @@
     },
     {
       "type": "stat",
-      "title": "Coût nœuds Karpenter ($/h)",
-      "description": "Somme des prix estimés par Karpenter pour les nœuds qu'il a lancés (Spot + repli On-Demand).",
+      "title": "Karpenter node cost ($/h)",
+      "description": "Sum of Karpenter's price estimates for the nodes it launched (Spot + On-Demand fallback).",
       "gridPos": {
         "h": 4,
         "w": 4,
@@ -262,8 +262,8 @@
     },
     {
       "type": "stat",
-      "title": "Même capacité en On-Demand ($/h)",
-      "description": "Coût qu'auraient les mêmes types d'instances au tarif On-Demand.",
+      "title": "Same capacity at On-Demand price ($/h)",
+      "description": "What the same instance types would cost at the On-Demand rate.",
       "gridPos": {
         "h": 4,
         "w": 4,
@@ -319,7 +319,7 @@
     },
     {
       "type": "stat",
-      "title": "Économie réalisée (%)",
+      "title": "Savings (%)",
       "description": "",
       "gridPos": {
         "h": 4,
@@ -376,7 +376,7 @@
     },
     {
       "type": "timeseries",
-      "title": "Nœuds Karpenter par type de capacité",
+      "title": "Karpenter nodes by capacity type",
       "description": "",
       "gridPos": {
         "h": 8,
@@ -427,7 +427,7 @@
     },
     {
       "type": "timeseries",
-      "title": "Requêtes/s servies, par type de capacité du nœud",
+      "title": "Requests/s served, by node capacity type",
       "description": "",
       "gridPos": {
         "h": 8,
@@ -478,7 +478,7 @@
     },
     {
       "type": "timeseries",
-      "title": "Pods spot-demo disponibles",
+      "title": "spot-demo pods available",
       "description": "",
       "gridPos": {
         "h": 8,
@@ -490,12 +490,12 @@
         {
           "refId": "A",
           "expr": "sum(kube_deployment_status_replicas_available{namespace=\"demo\",deployment=\"spot-demo\"})",
-          "legendFormat": "disponibles"
+          "legendFormat": "available"
         },
         {
           "refId": "B",
           "expr": "sum(kube_deployment_spec_replicas{namespace=\"demo\",deployment=\"spot-demo\"})",
-          "legendFormat": "souhaités"
+          "legendFormat": "desired"
         },
         {
           "refId": "C",
@@ -539,7 +539,7 @@
     },
     {
       "type": "timeseries",
-      "title": "Messages d'interruption reçus par Karpenter (file SQS)",
+      "title": "Interruption messages received by Karpenter (SQS)",
       "description": "spot_interrupted, rebalance_recommendation, instance_terminated, ...",
       "gridPos": {
         "h": 8,
@@ -590,7 +590,7 @@
     },
     {
       "type": "timeseries",
-      "title": "Nœuds perturbés par Karpenter (raison)",
+      "title": "Nodes disrupted by Karpenter (reason)",
       "description": "",
       "gridPos": {
         "h": 8,
@@ -641,7 +641,7 @@
     },
     {
       "type": "timeseries",
-      "title": "Nœuds créés / terminés par Karpenter",
+      "title": "Nodes created / terminated by Karpenter",
       "description": "",
       "gridPos": {
         "h": 8,
@@ -653,12 +653,12 @@
         {
           "refId": "A",
           "expr": "sum by (nodepool) (increase(karpenter_nodeclaims_created_total[10m]))",
-          "legendFormat": "créés — {{nodepool}}"
+          "legendFormat": "created — {{nodepool}}"
         },
         {
           "refId": "B",
           "expr": "sum by (nodepool) (increase(karpenter_nodeclaims_terminated_total[10m]))",
-          "legendFormat": "terminés — {{nodepool}}"
+          "legendFormat": "terminated — {{nodepool}}"
         }
       ],
       "fieldConfig": {

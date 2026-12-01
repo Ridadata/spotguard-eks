@@ -1,6 +1,6 @@
-# kube-prometheus-stack — valeurs pour un petit cluster de démonstration.
-# Tous les composants de supervision restent sur le nœud système On-Demand (role=system) :
-# une interruption Spot ne doit pas faire perdre les métriques qui la mesurent.
+# kube-prometheus-stack — values for a small demo cluster (chart version pinned in env.sh: KPS_VERSION).
+# Every monitoring component stays on the On-Demand system node (role=system):
+# a Spot interruption must never wipe out the metrics that measure it.
 alertmanager:
   enabled: false
 
@@ -25,23 +25,24 @@ prometheus:
         memory: 512Mi
       limits:
         memory: 1536Mi
-    # Collecter TOUS les ServiceMonitor/PodMonitor du cluster (Karpenter, application spot-demo)
+    # Scrape ALL ServiceMonitors/PodMonitors in the cluster (Karpenter, spot-demo app)
     serviceMonitorSelectorNilUsesHelmValues: false
     podMonitorSelectorNilUsesHelmValues: false
 
 kube-state-metrics:
   nodeSelector:
     role: system
-  # Exporter ces labels de nœuds dans kube_node_labels (tableau de bord Spot vs On-Demand et coûts)
+  # Export these node labels in kube_node_labels (Spot vs On-Demand dashboard and cost panels)
   metricLabelsAllowlist:
     - nodes=[karpenter.sh/capacity-type,karpenter.sh/nodepool,node.kubernetes.io/instance-type,topology.kubernetes.io/zone,eks.amazonaws.com/capacityType,role,workload]
 
-# Plan de contrôle géré par AWS : ces composants ne sont pas accessibles sur EKS
+# EKS manages the control plane: its components cannot be scraped directly
 kubeControllerManager:
   enabled: false
 kubeScheduler:
   enabled: false
 kubeEtcd:
   enabled: false
+# kube-proxy runs on the nodes, but EKS binds its metrics to 127.0.0.1, so it cannot be scraped either
 kubeProxy:
   enabled: false

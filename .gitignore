@@ -1,5 +1,5 @@
-# Terraform : état local, plans, cache des providers, variables personnelles
-# (on versionne .terraform.lock.hcl : il fige les versions des providers)
+# Terraform: local state, plans, provider cache, personal variables
+# (.terraform.lock.hcl IS committed: it pins the provider versions)
 .terraform/
 *.tfstate
 *.tfstate.*
@@ -14,7 +14,7 @@ override.tf.json
 *_override.tf
 *_override.tf.json
 
-# Fichiers générés
+# Generated files
 *.rendered.yaml
 monitoring/karpenter-*-dashboard.json
 results/
@@ -25,7 +25,7 @@ __pycache__/
 .venv/
 venv/
 
-# Secrets et identifiants : ne JAMAIS versionner
+# Secrets and credentials: NEVER commit them
 .env
 .env.*
 env.local.sh
@@ -39,7 +39,10 @@ kubeconfig
 .aws/
 credentials
 
-# Éditeurs et systèmes
+# Claude Code personal settings (the team settings in .claude/settings.json ARE committed)
+.claude/settings.local.json
+
+# Editors and operating systems
 .vscode/
 .idea/
 *.swp

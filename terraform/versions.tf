@@ -12,9 +12,10 @@ terraform {
 provider "aws" {
   region = var.region
 
+  # Every taggable resource created by Terraform carries the project cost allocation tag.
   default_tags {
     tags = {
-      project    = "ensah-spot-k8s"
+      project    = var.project_tag
       managed-by = "terraform"
     }
   }

@@ -1,4 +1,4 @@
-# (Optionnel) Autoscaling horizontal : 6 à 12 pods selon l'utilisation CPU (cible 60 % des requests)
+# (Optional, test T6) Horizontal autoscaling: 6 to 12 pods depending on CPU usage (target 60 % of requests)
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
