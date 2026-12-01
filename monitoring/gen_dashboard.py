@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""Génère monitoring/dashboard-spot.json (tableau de bord Grafana "as code").
-Usage : python3 monitoring/gen_dashboard.py monitoring/dashboard-spot.json
+"""Generates monitoring/dashboard-spot.json (Grafana dashboard as code).
+Usage: python3 monitoring/gen_dashboard.py monitoring/dashboard-spot.json
 """
-import json, sys
+import json
+import sys
 
 DS = {"type": "prometheus", "uid": "${datasource}"}
 KN = 'kube_node_labels{label_karpenter_sh_capacity_type!=""}'
+# Hourly cost of the nodes Karpenter launched: Karpenter's price estimate for each
+# (instance type, capacity type, zone) offering multiplied by the number of such nodes.
 COST_ACTUAL = (
     'sum(\n'
     '  max by (instance_type, capacity_type, zone) (karpenter_cloudprovider_instance_type_offering_price_estimate)\n'
@@ -18,6 +21,7 @@ COST_ACTUAL = (
     '  )\n'
     ')'
 )
+# Same nodes priced at the On-Demand rate (the "what if" baseline for the savings figure).
 COST_OD = (
     'sum(\n'
     '  max by (instance_type) (karpenter_cloudprovider_instance_type_offering_price_estimate{capacity_type="on-demand"})\n'
@@ -29,10 +33,13 @@ COST_OD = (
 )
 
 panels = []
+
+
 def add(p):
     p["id"] = len(panels) + 1
     p["datasource"] = DS
     panels.append(p)
+
 
 def stat(title, expr, x, y, w=4, h=4, unit="none", decimals=None, desc=""):
     fc = {"defaults": {"unit": unit, "color": {"mode": "thresholds"},
@@ -48,6 +55,7 @@ def stat(title, expr, x, y, w=4, h=4, unit="none", decimals=None, desc=""):
                      "colorMode": "value", "graphMode": "area", "justifyMode": "auto",
                      "textMode": "auto", "orientation": "auto"}})
 
+
 def ts(title, targets, x, y, w=12, h=8, unit="none", desc="", stack=False):
     add({"type": "timeseries", "title": title, "description": desc,
          "gridPos": {"h": h, "w": w, "x": x, "y": y},
@@ -60,42 +68,48 @@ def ts(title, targets, x, y, w=12, h=8, unit="none", desc="", stack=False):
          "options": {"legend": {"displayMode": "list", "placement": "bottom", "showLegend": True},
                      "tooltip": {"mode": "multi", "sort": "desc"}}})
 
-# Ligne 1 : état et coûts
-stat("Nœuds Spot", 'count(kube_node_labels{label_karpenter_sh_capacity_type="spot"}) or vector(0)', 0, 0)
-stat("Nœuds On-Demand (repli Karpenter)", 'count(kube_node_labels{label_karpenter_sh_capacity_type="on-demand"}) or vector(0)', 4, 0)
-stat("Nœuds système (On-Demand)", 'count(kube_node_labels{label_role="system"}) or vector(0)', 8, 0)
-stat("Coût nœuds Karpenter ($/h)", COST_ACTUAL, 12, 0, unit="currencyUSD", decimals=4,
-     desc="Somme des prix estimés par Karpenter pour les nœuds qu'il a lancés (Spot + repli On-Demand).")
-stat("Même capacité en On-Demand ($/h)", COST_OD, 16, 0, unit="currencyUSD", decimals=4,
-     desc="Coût qu'auraient les mêmes types d'instances au tarif On-Demand.")
-stat("Économie réalisée (%)", "(1 - (" + COST_ACTUAL + ") / (" + COST_OD + ")) * 100", 20, 0, unit="percent", decimals=1)
 
-# Ligne 2
-ts("Nœuds Karpenter par type de capacité",
-   [('count by (label_karpenter_sh_capacity_type) (' + KN + ')', "{{label_karpenter_sh_capacity_type}}")], 0, 4, stack=True)
-ts("Requêtes/s servies, par type de capacité du nœud",
-   [('sum by (capacity_type) (rate(spotdemo_requests_total{path="/"}[1m]))', "{{capacity_type}}")], 12, 4, unit="reqps", stack=True)
+# Row 1: state and cost
+stat("Spot nodes", 'count(kube_node_labels{label_karpenter_sh_capacity_type="spot"}) or vector(0)', 0, 0)
+stat("On-Demand nodes (Karpenter fallback)",
+     'count(kube_node_labels{label_karpenter_sh_capacity_type="on-demand"}) or vector(0)', 4, 0)
+stat("System nodes (On-Demand)", 'count(kube_node_labels{label_role="system"}) or vector(0)', 8, 0)
+stat("Karpenter node cost ($/h)", COST_ACTUAL, 12, 0, unit="currencyUSD", decimals=4,
+     desc="Sum of Karpenter's price estimates for the nodes it launched (Spot + On-Demand fallback).")
+stat("Same capacity at On-Demand price ($/h)", COST_OD, 16, 0, unit="currencyUSD", decimals=4,
+     desc="What the same instance types would cost at the On-Demand rate.")
+stat("Savings (%)", "(1 - (" + COST_ACTUAL + ") / (" + COST_OD + ")) * 100", 20, 0, unit="percent", decimals=1)
 
-# Ligne 3
-ts("Pods spot-demo disponibles",
-   [('sum(kube_deployment_status_replicas_available{namespace="demo",deployment="spot-demo"})', "disponibles"),
-    ('sum(kube_deployment_spec_replicas{namespace="demo",deployment="spot-demo"})', "souhaités"),
+# Row 2
+ts("Karpenter nodes by capacity type",
+   [('count by (label_karpenter_sh_capacity_type) (' + KN + ')', "{{label_karpenter_sh_capacity_type}}")],
+   0, 4, stack=True)
+ts("Requests/s served, by node capacity type",
+   [('sum by (capacity_type) (rate(spotdemo_requests_total{path="/"}[1m]))', "{{capacity_type}}")],
+   12, 4, unit="reqps", stack=True)
+
+# Row 3
+ts("spot-demo pods available",
+   [('sum(kube_deployment_status_replicas_available{namespace="demo",deployment="spot-demo"})', "available"),
+    ('sum(kube_deployment_spec_replicas{namespace="demo",deployment="spot-demo"})', "desired"),
     ('sum(kube_pod_status_phase{namespace="demo",phase="Pending"})', "Pending (namespace demo)")], 0, 12)
-ts("Messages d'interruption reçus par Karpenter (file SQS)",
-   [('sum by (message_type) (increase(karpenter_interruption_received_messages_total[5m]))', "{{message_type}}")], 12, 12,
-   desc="spot_interrupted, rebalance_recommendation, instance_terminated, ...")
+ts("Interruption messages received by Karpenter (SQS)",
+   [('sum by (message_type) (increase(karpenter_interruption_received_messages_total[5m]))', "{{message_type}}")],
+   12, 12, desc="spot_interrupted, rebalance_recommendation, instance_terminated, ...")
 
-# Ligne 4
-ts("Nœuds perturbés par Karpenter (raison)",
-   [('sum by (reason, capacity_type) (increase(karpenter_nodeclaims_disrupted_total[10m]))', "{{reason}} / {{capacity_type}}")], 0, 20)
-ts("Nœuds créés / terminés par Karpenter",
-   [('sum by (nodepool) (increase(karpenter_nodeclaims_created_total[10m]))', "créés — {{nodepool}}"),
-    ('sum by (nodepool) (increase(karpenter_nodeclaims_terminated_total[10m]))', "terminés — {{nodepool}}")], 12, 20)
+# Row 4
+ts("Nodes disrupted by Karpenter (reason)",
+   [('sum by (reason, capacity_type) (increase(karpenter_nodeclaims_disrupted_total[10m]))',
+     "{{reason}} / {{capacity_type}}")], 0, 20)
+ts("Nodes created / terminated by Karpenter",
+   [('sum by (nodepool) (increase(karpenter_nodeclaims_created_total[10m]))', "created — {{nodepool}}"),
+    ('sum by (nodepool) (increase(karpenter_nodeclaims_terminated_total[10m]))', "terminated — {{nodepool}}")],
+   12, 20)
 
 dash = {
-    "title": "ENSAH — Kubernetes sur EC2 Spot",
+    "title": "ENSAH — Kubernetes on EC2 Spot",
     "uid": "ensah-spot-k8s",
-    "description": "Projet n°2 — Cloud Computing / DataOps / MLOps (ENSAH 2026-2027)",
+    "description": "Project 2 — Cloud Computing / DataOps / MLOps (ENSAH 2026-2027)",
     "tags": ["spot", "karpenter", "ensah"],
     "timezone": "browser",
     "editable": True,
@@ -103,11 +117,17 @@ dash = {
     "version": 1,
     "refresh": "10s",
     "time": {"from": "now-1h", "to": "now"},
-    "templating": {"list": [{"name": "datasource", "label": "Source", "type": "datasource",
+    "templating": {"list": [{"name": "datasource", "label": "Data source", "type": "datasource",
                               "query": "prometheus", "current": {}, "hide": 0, "refresh": 1,
                               "regex": "", "options": []}]},
     "annotations": {"list": []},
     "panels": panels,
 }
-json.dump(dash, open(sys.argv[1], "w", encoding="utf-8"), ensure_ascii=False, indent=2)
-print("panels:", len(panels))
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        sys.exit("usage: gen_dashboard.py OUTPUT.json")
+    with open(sys.argv[1], "w", encoding="utf-8", newline="\n") as f:
+        json.dump(dash, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+    print("panels:", len(panels))
