@@ -1,20 +1,55 @@
-# env.sh — variables communes du projet.
-# Usage (dans CHAQUE nouveau terminal, depuis la racine du dépôt) :  source ./env.sh
+# shellcheck shell=bash
+# env.sh — shared project variables and identity guard.
+# Usage (in EVERY new terminal, from the repository root):  source ./env.sh
+# Personal, unversioned values (EXPECTED_ACCOUNT_ID, another profile name) live in env.local.sh:
+#   cp env.local.sh.example env.local.sh    # then edit it
 
-export AWS_DEFAULT_REGION="us-east-1"   # région la moins chère et avec le plus de capacité Spot
+# The AWS account belongs to a friend: NEVER use the default profile.
+export AWS_PROFILE="ensah"
+if [ -f ./env.local.sh ]; then
+  # shellcheck source=/dev/null
+  . ./env.local.sh
+fi
+
+export AWS_DEFAULT_REGION="us-east-1"   # cheapest region, with the most Spot capacity
 export AWS_PARTITION="aws"
-export CLUSTER_NAME="spot-k8s-ensah"    # court : sert à nommer rôles IAM, file SQS, piles CloudFormation
-export K8S_VERSION="1.36"               # version EKS (standard support) compatible Karpenter >= 1.13
+export CLUSTER_NAME="spot-k8s-ensah"    # short: used to name IAM roles, the SQS queue and CloudFormation stacks
+export K8S_VERSION="1.36"               # EKS version (standard support), supported by Karpenter >= 1.13
 export KARPENTER_NAMESPACE="kube-system"
-export KARPENTER_VERSION="1.15.3"       # vérifier la dernière version sur https://karpenter.sh
+export KARPENTER_VERSION="1.15.3"       # check the latest release on https://karpenter.sh
+export KPS_VERSION="94.3.0"             # kube-prometheus-stack Helm chart (pinned)
 export ENABLE_ZONAL_SHIFT="true"
 export IMAGE_TAG="1.0.0"
+export PROJECT_TAG="ensah-spot-k8s"     # value of the "project" cost allocation tag
 
-export AWS_ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text)"
-export TEMPOUT="$(mktemp)"
-# Version figée de l'AMI EKS AL2023 : évite que Karpenter remplace les nœuds ("drift")
-# à chaque nouvelle AMI publiée pendant le projet.
-export ALIAS_VERSION="$(aws ssm get-parameter --name "/aws/service/eks/optimized-ami/${K8S_VERSION}/amazon-linux-2023/x86_64/standard/recommended/image_id" --query Parameter.Value | xargs aws ec2 describe-images --query 'Images[0].Name' --image-ids | sed -E 's/^.*(v[[:digit:]]+).*$/\1/')"
+# Identity guard: right profile, right account, never root.
+if ! _ident="$(aws sts get-caller-identity --query '[Account,Arn]' --output text 2>/dev/null)"; then
+  echo "ERROR: AWS profile '${AWS_PROFILE}' is not usable (keys, MFA or expired session?)" >&2
+  return 1 2>/dev/null || exit 1
+fi
+read -r AWS_ACCOUNT_ID _arn <<<"${_ident}"
+export AWS_ACCOUNT_ID
+case "${_arn}" in
+  *:root)
+    echo "ERROR: root credentials are not allowed" >&2
+    return 1 2>/dev/null || exit 1 ;;
+esac
+if [ "${AWS_ACCOUNT_ID}" != "${EXPECTED_ACCOUNT_ID:-}" ]; then
+  echo "ERROR: account ${AWS_ACCOUNT_ID} does not match EXPECTED_ACCOUNT_ID (see env.local.sh)" >&2
+  return 1 2>/dev/null || exit 1
+fi
+unset _ident _arn
 
-echo "Compte=${AWS_ACCOUNT_ID}  Région=${AWS_DEFAULT_REGION}  Cluster=${CLUSTER_NAME}"
-echo "K8s=${K8S_VERSION}  Karpenter=${KARPENTER_VERSION}  AMI=al2023@${ALIAS_VERSION}"
+TEMPOUT="${TEMPOUT:-$(mktemp)}"
+export TEMPOUT
+# Pinned EKS AL2023 AMI version: stops Karpenter from replacing the nodes ("drift")
+# every time a new AMI is published during the project.
+ALIAS_VERSION="$(aws ssm get-parameter --name "/aws/service/eks/optimized-ami/${K8S_VERSION}/amazon-linux-2023/x86_64/standard/recommended/image_id" --query Parameter.Value | xargs aws ec2 describe-images --query 'Images[0].Name' --image-ids | sed -E 's/^.*(v[[:digit:]]+).*$/\1/')"
+export ALIAS_VERSION
+if [ -z "${ALIAS_VERSION}" ]; then
+  echo "ERROR: could not resolve the EKS AL2023 AMI version" >&2
+  return 1 2>/dev/null || exit 1
+fi
+
+echo "Profile=${AWS_PROFILE}  Account=****${AWS_ACCOUNT_ID: -4}  Region=${AWS_DEFAULT_REGION}  Cluster=${CLUSTER_NAME}"
+echo "K8s=${K8S_VERSION}  Karpenter=${KARPENTER_VERSION}  kube-prometheus-stack=${KPS_VERSION}  AMI=al2023@${ALIAS_VERSION}"
