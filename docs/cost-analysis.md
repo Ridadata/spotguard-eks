@@ -42,7 +42,7 @@ denied, pass the On-Demand prices manually: `--od-prices c6i.large=0.085,m6i.lar
 
 ## 3. Live cluster cost
 
-- **Grafana**, "ENSAH" dashboard: *Karpenter node cost ($/h)*, *Same capacity at On-Demand price ($/h)* and
+- **Grafana**, "SpotGuard" dashboard: *Karpenter node cost ($/h)*, *Same capacity at On-Demand price ($/h)* and
   *Savings (%)*. They are computed from Karpenter's
   `karpenter_cloudprovider_instance_type_offering_price_estimate` metric joined with the node labels exported
   by kube-state-metrics.
@@ -53,7 +53,7 @@ denied, pass the On-Demand prices manually: `--od-prices c6i.large=0.085,m6i.lar
 - **Billing → Cost allocation tags:** the owner activates `project`. It is set by eksctl, Karpenter, Terraform,
   the Karpenter CloudFormation stack and FIS experiments, but only shows up about 24 h after activation.
 - **Cost Explorer:** group by *Purchase option* (Spot / On-Demand) and by *Service*, filtered on
-  `project = ensah-spot-k8s`. Data arrives with about 24 h delay, so capture it **at the end of the project**.
+  `project = spotguard`. Data arrives with about 24 h delay, so capture it **at the end of the project**.
   Auto-assigned public IPv4 addresses and data transfer cannot be tagged; they appear account-wide.
 
 ## 5. Interruption risk (to weigh against the saving)

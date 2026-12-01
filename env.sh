@@ -18,14 +18,14 @@ fi
 
 export AWS_DEFAULT_REGION="us-east-1"   # cheapest region, with the most Spot capacity
 export AWS_PARTITION="aws"
-export CLUSTER_NAME="spot-k8s-ensah"    # short: used to name IAM roles, the SQS queue and CloudFormation stacks
+export CLUSTER_NAME="spotguard"         # short: used to name IAM roles, the SQS queue and CloudFormation stacks
 export K8S_VERSION="1.36"               # EKS version (standard support), supported by Karpenter >= 1.13
 export KARPENTER_NAMESPACE="kube-system"
 export KARPENTER_VERSION="1.15.3"       # check the latest release on https://karpenter.sh
 export KPS_VERSION="94.3.0"             # kube-prometheus-stack Helm chart (pinned)
 export ENABLE_ZONAL_SHIFT="true"
 export IMAGE_TAG="1.0.0"
-export PROJECT_TAG="ensah-spot-k8s"     # value of the "project" cost allocation tag
+export PROJECT_TAG="spotguard"          # value of the "project" cost allocation tag
 
 # Identity guard: right profile, right account, never root.
 if ! _ident="$(aws sts get-caller-identity --query '[Account,Arn]' --output text 2>/dev/null)"; then

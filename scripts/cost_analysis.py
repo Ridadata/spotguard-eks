@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""cost_analysis.py — Spot vs On-Demand cost analysis (ENSAH project: Kubernetes on EC2 Spot).
+"""cost_analysis.py — Spot vs On-Demand cost analysis (SpotGuard: Kubernetes on EC2 Spot).
 
 1) Fetches the current Spot price of each instance type in each Availability Zone (EC2 API)
    and the On-Demand price (AWS Price List API).

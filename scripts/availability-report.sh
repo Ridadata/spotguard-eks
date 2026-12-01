@@ -8,7 +8,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 # shellcheck source=scripts/lib/common.sh
 . scripts/lib/common.sh
-CLUSTER_NAME="${CLUSTER_NAME:-spot-k8s-ensah}"
+CLUSTER_NAME="${CLUSTER_NAME:-spotguard}"
 require_kube
 
 SINCE="${1:-15m}"

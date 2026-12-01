@@ -1,6 +1,7 @@
 # CLAUDE.md — guide for AI agents working on this repository
 
-Kubernetes (Amazon EKS + Karpenter) on EC2 Spot: interruption tolerance and cost analysis.
+**SpotGuard** (`spotguard-eks`): Kubernetes (Amazon EKS + Karpenter) on EC2 Spot, with interruption
+tolerance and cost analysis.
 School project (ENSAH, team Rida ADERKANE + Mohamed Amine EL ABIDI). Start with [README.md](README.md);
 details are in [docs/](docs/).
 
@@ -62,13 +63,13 @@ details are in [docs/](docs/).
 ## Invariants (keep them consistent across code and docs)
 
 - **Names:**
-  - cluster `spot-k8s-ensah`, Region `us-east-1`, namespace `demo`;
+  - cluster `spotguard`, Region `us-east-1`, namespace `demo`;
   - app `spot-demo` on container port 8080 / Service port 80;
   - SQS queue = cluster name.
 - **NodePools:** `spot` (weight 100, `limits.cpu` 4) and `on-demand` (weight 10, limit 2); `instance-cpu` stays `["2"]`.
 - **Labels and tags:**
   - `role=system` = On-Demand system node; `workload=apps` = Karpenter nodes;
-  - `project=ensah-spot-k8s` on every billable resource.
+  - `project=spotguard` on every billable resource.
 - **Versions** pinned in `env.sh`: K8s 1.36, Karpenter 1.15.3, kube-prometheus-stack 94.3.0.
 - **Probe log format** `HH:MM:SS OK pod=… capacity=…` or `HH:MM:SS FAIL` (parsed by `availability-report.sh`).
 - **Scripts:**

@@ -26,7 +26,7 @@ spec:
         encrypted: true
         deleteOnTermination: true
   tags:
-    project: ensah-spot-k8s
+    project: spotguard
 ---
 apiVersion: karpenter.sh/v1
 kind: NodePool

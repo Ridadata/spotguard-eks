@@ -7,13 +7,13 @@ variable "region" {
 variable "cluster_name" {
   description = "EKS cluster name (same as CLUSTER_NAME in env.sh)"
   type        = string
-  default     = "spot-k8s-ensah"
+  default     = "spotguard"
 }
 
 variable "project_tag" {
   description = "Value of the 'project' cost allocation tag (same as PROJECT_TAG in env.sh)"
   type        = string
-  default     = "ensah-spot-k8s"
+  default     = "spotguard"
 }
 
 variable "alert_emails" {

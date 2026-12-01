@@ -3,8 +3,8 @@
 FROM public.ecr.aws/docker/library/python:3.13-slim
 
 LABEL org.opencontainers.image.title="spot-demo" \
-      org.opencontainers.image.description="Demo app for Kubernetes on Amazon EC2 Spot (ENSAH)" \
-      org.opencontainers.image.source="https://github.com/Ridadata/spot-k8s-ensah"
+      org.opencontainers.image.description="SpotGuard demo app: Kubernetes on Amazon EC2 Spot" \
+      org.opencontainers.image.source="https://github.com/Ridadata/spotguard-eks"
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \

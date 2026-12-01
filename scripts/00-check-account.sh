@@ -4,7 +4,7 @@
 #   export AWS_PROFILE=ensah && ./scripts/00-check-account.sh
 set -uo pipefail
 REGION="${AWS_DEFAULT_REGION:-us-east-1}"
-C="${CLUSTER_NAME:-spot-k8s-ensah}"
+C="${CLUSTER_NAME:-spotguard}"
 export AWS_PROFILE="${AWS_PROFILE:-ensah}"
 
 show() {  # show "label" command... : prints the output, or "(none)"

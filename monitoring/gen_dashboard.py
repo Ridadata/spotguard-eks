@@ -107,10 +107,10 @@ ts("Nodes created / terminated by Karpenter",
    12, 20)
 
 dash = {
-    "title": "ENSAH — Kubernetes on EC2 Spot",
-    "uid": "ensah-spot-k8s",
+    "title": "SpotGuard — Kubernetes on EC2 Spot",
+    "uid": "spotguard",
     "description": "Project 2 — Cloud Computing / DataOps / MLOps (ENSAH 2026-2027)",
-    "tags": ["spot", "karpenter", "ensah"],
+    "tags": ["spot", "karpenter", "spotguard"],
     "timezone": "browser",
     "editable": True,
     "schemaVersion": 39,

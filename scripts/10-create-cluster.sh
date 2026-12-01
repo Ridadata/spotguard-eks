@@ -20,7 +20,7 @@ aws cloudformation deploy \
   --template-file "${TEMPOUT}" \
   --capabilities CAPABILITY_NAMED_IAM \
   --parameter-overrides "ClusterName=${CLUSTER_NAME}" \
-  --tags "project=${PROJECT_TAG:-ensah-spot-k8s}"
+  --tags "project=${PROJECT_TAG:-spotguard}"
 
 echo "2/3 Creating the EKS cluster (15 to 20 min)..."
 # shellcheck disable=SC2016  # literal list of the variables envsubst may replace

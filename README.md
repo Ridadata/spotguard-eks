@@ -1,10 +1,12 @@
 <div align="center">
 
-# Kubernetes on Amazon EC2 Spot
+# SpotGuard
 
-**Cost-optimised, interruption-tolerant Kubernetes on Amazon EKS, with Karpenter**
+### Interruption-tolerant, cost-optimised Kubernetes on Amazon EC2 Spot
 
-[![CI](https://github.com/Ridadata/spot-k8s-ensah/actions/workflows/ci.yaml/badge.svg)](https://github.com/Ridadata/spot-k8s-ensah/actions/workflows/ci.yaml)
+**Amazon EKS · Karpenter · chaos-tested with AWS FIS · measured with Prometheus & Grafana**
+
+[![CI](https://github.com/Ridadata/spotguard-eks/actions/workflows/ci.yaml/badge.svg)](https://github.com/Ridadata/spotguard-eks/actions/workflows/ci.yaml)
 ![Amazon EKS](https://img.shields.io/badge/Amazon%20EKS-1.36-FF9900?logo=amazoneks&logoColor=white)
 ![Karpenter](https://img.shields.io/badge/Karpenter-1.15.3-4B32C3)
 ![Terraform](https://img.shields.io/badge/Terraform-%E2%89%A51.6-7B42BC?logo=terraform&logoColor=white)
@@ -20,7 +22,7 @@ ENSAH · Data Engineering · *Cloud Computing, DataOps & MLOps* (Pr. H. ROUTAIB)
 ## Overview
 
 Spot Instances sell spare Amazon EC2 capacity at up to 90 % off the On-Demand price, but AWS can reclaim
-them with a **2-minute notice**. This project shows how to run containerised applications on Spot **without
+them with a **2-minute notice**. **SpotGuard** shows how to run containerised applications on Spot **without
 losing requests**, and measures how much it saves.
 
 - **Amazon EKS** cluster created with **eksctl**; application nodes provisioned on demand by **Karpenter**
@@ -176,7 +178,7 @@ hourly cost and savings. Method and discussion: **[docs/cost-analysis.md](docs/c
 - **Hard caps:** NodePool `limits.cpu` and the account's vCPU quotas bound what Karpenter can launch.
 - **Budgets:** account-wide alerts at 50 %, 80 % and forecast 100 %, sent to both of you and the account
   owner, with credits excluded so alerts still fire. An optional project-only budget filters on the tag.
-- **Tagging:** every taggable billable resource carries `project=ensah-spot-k8s` (eksctl, Karpenter,
+- **Tagging:** every taggable billable resource carries `project=spotguard` (eksctl, Karpenter,
   Terraform, the CloudFormation stack and FIS experiments).
 - **Verified teardown:** `make cleanup` deletes in dependency order, with fallbacks, and ends with
   `scripts/check-leftovers.sh`, which exits non-zero if anything remains.

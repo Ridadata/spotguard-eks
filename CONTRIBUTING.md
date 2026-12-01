@@ -36,7 +36,7 @@ Once Pro is active, protect `main` (PR + 1 approval + required check `verifier` 
   without an explicit agreement. End every session with `make cleanup` showing "nothing left ✅".
 - **No secrets in Git:** no keys, `env.local.sh`, `terraform.tfvars`, tfstate/tfplan, kubeconfig, or
   `results/` logs. CI runs gitleaks.
-- **Tags:** every new billable AWS resource carries `project=ensah-spot-k8s`, and the cleanup and leftover
+- **Tags:** every new billable AWS resource carries `project=spotguard`, and the cleanup and leftover
   check cover it.
 - **Consistency:** names (cluster, NodePools, labels, ports) are used across scripts, manifests and docs.
   Update the docs in the same PR as the code.

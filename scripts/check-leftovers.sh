@@ -28,9 +28,9 @@ check() {  # check "label" command... : prints what remains and counts it
 
 check "EKS cluster ${C}"                aws eks list-clusters --query "clusters[?@=='${C}']" --output text
 check "EC2 instances of the cluster"    aws ec2 describe-instances --filters "Name=tag-key,Values=kubernetes.io/cluster/${C}" "${ACTIVE}" --query 'Reservations[].Instances[].[InstanceId,InstanceType,InstanceLifecycle,State.Name]' --output text
-check "EC2 instances tagged project"    aws ec2 describe-instances --filters "Name=tag:project,Values=${PROJECT_TAG:-ensah-spot-k8s}" "${ACTIVE}" --query 'Reservations[].Instances[].[InstanceId,InstanceType,State.Name]' --output text
+check "EC2 instances tagged project"    aws ec2 describe-instances --filters "Name=tag:project,Values=${PROJECT_TAG:-spotguard}" "${ACTIVE}" --query 'Reservations[].Instances[].[InstanceId,InstanceType,State.Name]' --output text
 check "EBS volumes of the cluster"      aws ec2 describe-volumes --filters "Name=tag-key,Values=kubernetes.io/cluster/${C}" --query 'Volumes[].[VolumeId,Size,State]' --output text
-check "EBS volumes tagged project"      aws ec2 describe-volumes --filters "Name=tag:project,Values=${PROJECT_TAG:-ensah-spot-k8s}" --query 'Volumes[].[VolumeId,Size,State]' --output text
+check "EBS volumes tagged project"      aws ec2 describe-volumes --filters "Name=tag:project,Values=${PROJECT_TAG:-spotguard}" --query 'Volumes[].[VolumeId,Size,State]' --output text
 check "Load balancers of the cluster"   aws resourcegroupstaggingapi get-resources --resource-type-filters elasticloadbalancing:loadbalancer --tag-filters "Key=kubernetes.io/cluster/${C}" --query 'ResourceTagMappingList[].ResourceARN' --output text
 check "NAT gateways (eksctl VPC)"       aws ec2 describe-nat-gateways --filter "Name=tag:alpha.eksctl.io/cluster-name,Values=${C}" "Name=state,Values=pending,available" --query 'NatGateways[].NatGatewayId' --output text
 check "Elastic IPs (eksctl VPC)"        aws ec2 describe-addresses --filters "Name=tag:alpha.eksctl.io/cluster-name,Values=${C}" --query 'Addresses[].PublicIp' --output text
@@ -43,7 +43,7 @@ check "Running FIS experiments"         aws fis list-experiments --query "experi
 if [ "${1:-}" = "--all" ]; then
   check "ECR repository"                aws ecr describe-repositories --repository-names "${C}/spot-demo" --query 'repositories[].repositoryName' --output text
   check "Budget"                        aws budgets describe-budget --account-id "${AWS_ACCOUNT_ID}" --budget-name "${C}-budget" --query 'Budget.BudgetName' --output text
-  check "Anything tagged project (tagging API, may lag a few minutes)" aws resourcegroupstaggingapi get-resources --tag-filters "Key=project,Values=${PROJECT_TAG:-ensah-spot-k8s}" --query 'ResourceTagMappingList[].ResourceARN' --output text
+  check "Anything tagged project (tagging API, may lag a few minutes)" aws resourcegroupstaggingapi get-resources --tag-filters "Key=project,Values=${PROJECT_TAG:-spotguard}" --query 'ResourceTagMappingList[].ResourceARN' --output text
 fi
 echo "-- Info (not counted): active instances in the region, all projects of the account: $(aws ec2 describe-instances --filters "${ACTIVE}" --query 'length(Reservations[].Instances[])' --output text 2>/dev/null)"
 

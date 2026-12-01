@@ -15,7 +15,7 @@ Scope: the diff given to you, or `git diff main...HEAD` if none is given.
 Checklist:
 
 1. **Cost.**
-   - Is any new resource billable? Is it tagged `project=ensah-spot-k8s`?
+   - Is any new resource billable? Is it tagged `project=spotguard`?
    - Is it deleted by `scripts/99-cleanup.sh` **and** detected by `scripts/check-leftovers.sh`?
    - Do the NodePool `limits.cpu` stay below the account quotas, and could anything keep running between sessions?
 2. **Safety.**

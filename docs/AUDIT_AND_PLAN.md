@@ -2,6 +2,7 @@
 
 | | |
 |---|---|
+| **Project** | SpotGuard (`Ridadata/spotguard-eks`): renamed from `spot-k8s-ensah` on 2026-12-01. Cluster `spotguard`, tag `project=spotguard` |
 | **Team** | Rida ADERKANE · Mohamed Amine EL ABIDI |
 | **Supervisor** | Pr. H. ROUTAIB |
 | **Audit date** | 2026-11-30 |

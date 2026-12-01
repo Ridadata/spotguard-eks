@@ -11,7 +11,7 @@
 | Pods `Pending` and no NodeClaim created | Wrong `nodeSelector`, EC2NodeClass not ready, constraints too strict | `kubectl describe pod`, `kubectl get ec2nodeclass default -o yaml` (conditions), Karpenter logs |
 | NodeClaim launched but the node never becomes `Ready` | Node in a **private** subnet without NAT | Check `.status.subnets` of the EC2NodeClass (public only) and `associatePublicIPAddress: true` |
 | `ImagePullBackOff` + `exec format error` / `no match for platform` | arm64 image (Apple Silicon Mac) | Rebuild with `--platform linux/amd64` and push again (`make image`) |
-| `ImagePullBackOff`: image not found or access denied | Wrong ECR URL, tag or region | `aws ecr list-images --repository-name spot-k8s-ensah/spot-demo` |
+| `ImagePullBackOff`: image not found or access denied | Wrong ECR URL, tag or region | `aws ecr list-images --repository-name spotguard/spot-demo` |
 | `error: You must be logged in to the server (Unauthorized)` | Wrong IAM identity or missing kubeconfig | `aws sts get-caller-identity`, `aws eks update-kubeconfig --name $CLUSTER_NAME`, access entry for the partner ([setup.md](setup.md)) |
 | `helm`: 403 pulling `oci://public.ecr.aws/karpenter/karpenter` | Stale Docker/Helm session on public.ecr.aws | `helm registry logout public.ecr.aws` (already in the script) |
 | `make image`: `Docker daemon not reachable` | Docker Desktop stopped or no WSL integration | Start Docker Desktop; enable WSL integration for Ubuntu |

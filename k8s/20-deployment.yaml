@@ -8,7 +8,7 @@ metadata:
   labels:
     app: spot-demo
     app.kubernetes.io/name: spot-demo
-    app.kubernetes.io/part-of: spot-k8s-ensah
+    app.kubernetes.io/part-of: spotguard
 spec:
   replicas: 6
   revisionHistoryLimit: 3
@@ -25,7 +25,7 @@ spec:
       labels:
         app: spot-demo
         app.kubernetes.io/name: spot-demo
-        app.kubernetes.io/part-of: spot-k8s-ensah
+        app.kubernetes.io/part-of: spotguard
     spec:
       serviceAccountName: spot-demo
       terminationGracePeriodSeconds: 30     # well below the 120 s Spot interruption notice

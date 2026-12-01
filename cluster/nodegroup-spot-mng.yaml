@@ -21,4 +21,4 @@ managedNodeGroups:
   labels:
     workload: apps-mng
   tags:
-    project: ensah-spot-k8s
+    project: spotguard

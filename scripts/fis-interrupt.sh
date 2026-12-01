@@ -18,7 +18,7 @@ confirm "Start FIS experiment ${TEMPLATE_ID} (real Spot interruption of 1 node)?
 
 NOW="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 EXP_ID="$(aws fis start-experiment --experiment-template-id "${TEMPLATE_ID}" \
-  --tags "project=${PROJECT_TAG:-ensah-spot-k8s}" --query 'experiment.id' --output text)"
+  --tags "project=${PROJECT_TAG:-spotguard}" --query 'experiment.id' --output text)"
 echo "t0=${NOW} — FIS experiment ${EXP_ID} started"
 for _ in $(seq 1 40); do
   STATUS="$(aws fis get-experiment --id "${EXP_ID}" --query 'experiment.state.status' --output text)"

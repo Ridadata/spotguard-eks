@@ -8,7 +8,7 @@ metadata:
   version: "${K8S_VERSION}"
   tags:
     karpenter.sh/discovery: ${CLUSTER_NAME}   # Karpenter discovers subnets and security groups with this tag
-    project: ensah-spot-k8s                   # cost allocation tag (Cost Explorer)
+    project: spotguard                        # cost allocation tag (Cost Explorer)
 
 # The scheduler fills existing nodes first (consistent with Karpenter's consolidation)
 kubeSchedulerConfig:
@@ -56,7 +56,7 @@ managedNodeGroups:
   labels:
     role: system
   tags:
-    project: ensah-spot-k8s
+    project: spotguard
 
 zonalShiftConfig:
   enabled: ${ENABLE_ZONAL_SHIFT}

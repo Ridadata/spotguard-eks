@@ -4,7 +4,7 @@
 
 Run **everything in WSL Ubuntu**:
 
-- Clone the repository inside the Linux file system (`~/code/spot-k8s-ensah`), not under `/mnt/c`.
+- Clone the repository inside the Linux file system (`~/code/spotguard-eks`), not under `/mnt/c`.
   It is faster and keeps the scripts' executable bits.
 - Edit with VS Code "Remote - WSL".
 - On macOS or Linux, the same commands apply (Homebrew equivalents on macOS).
@@ -79,7 +79,7 @@ Docker Desktop → *Settings → Resources → WSL integration* → enable **Ubu
 git config --global user.name  "Your Name"
 git config --global user.email "your-verified-github-email@example.com"
 git config --global credential.helper "/mnt/c/Program\ Files/Git/mingw64/bin/git-credential-manager.exe"
-mkdir -p ~/code && cd ~/code && git clone https://github.com/Ridadata/spot-k8s-ensah.git && cd spot-k8s-ensah
+mkdir -p ~/code && cd ~/code && git clone https://github.com/Ridadata/spotguard-eks.git && cd spotguard-eks
 cp .githooks/pre-push .git/hooks/pre-push && chmod +x .git/hooks/pre-push   # blocks direct pushes to main
 make check
 ```

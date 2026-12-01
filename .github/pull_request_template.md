@@ -8,9 +8,9 @@
 - [ ] CI is green (Python, Shell, Terraform, kubeconform, Docker)
 - [ ] Changed scripts pass `bash -n` and `shellcheck`
 - [ ] No secrets, account IDs, personal e-mails, kubeconfig, tfstate/tfplan or `results/` in the diff
-- [ ] Every new billable AWS resource carries the tag `project=ensah-spot-k8s`
+- [ ] Every new billable AWS resource carries the tag `project=spotguard`
 - [ ] New AWS resources are covered by `scripts/99-cleanup.sh` and `scripts/check-leftovers.sh`
-- [ ] `docs/GUIDE_PROJET.md` updated when a file shown in the guide changed
+- [ ] Docs in `docs/` and the README updated when behaviour, names or commands changed
 
 ## AWS impact / cost
 - [ ] None

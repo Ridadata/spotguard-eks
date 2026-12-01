@@ -122,7 +122,7 @@ def render_html():
 <style>body{{font-family:system-ui,sans-serif;margin:3rem;color:#1a202c}}
 .badge{{display:inline-block;padding:.6rem 1.2rem;border-radius:.5rem;color:#fff;background:{color};font-size:2rem}}
 table{{margin-top:1.5rem;border-collapse:collapse}}th,td{{text-align:left;padding:.4rem 1rem;border-bottom:1px solid #e2e8f0}}</style>
-</head><body><h1>Kubernetes on EC2 Spot — ENSAH</h1>
+</head><body><h1>SpotGuard — Kubernetes on EC2 Spot</h1>
 <div class="badge">{badge}</div><table>{rows}</table></body></html>"""
 
 

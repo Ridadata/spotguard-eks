@@ -1,6 +1,6 @@
 # Copy to terraform.tfvars (ignored by Git), then edit.
 region       = "us-east-1"
-cluster_name = "spot-k8s-ensah"
+cluster_name = "spotguard"
 
 # Budget alerts go to BOTH of you: the person running the project and the AWS account owner.
 alert_emails = ["your.address@example.com", "account.owner@example.com"]
