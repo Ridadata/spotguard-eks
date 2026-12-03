@@ -1,0 +1,182 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "EksClusterLifecycle",
+      "Effect": "Allow",
+      "Action": "eks:*",
+      "Resource": "*"
+    },
+    {
+      "Sid": "PublicAmiParameters",
+      "Effect": "Allow",
+      "Action": [
+        "ssm:GetParameter",
+        "ssm:GetParameters"
+      ],
+      "Resource": [
+        "arn:aws:ssm:*::parameter/aws/*",
+        "arn:aws:ssm:*:*:parameter/aws/*"
+      ]
+    },
+    {
+      "Sid": "EksctlKmsAndLogs",
+      "Effect": "Allow",
+      "Action": [
+        "kms:CreateGrant",
+        "kms:DescribeKey",
+        "logs:PutRetentionPolicy"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "IamProjectRolesPoliciesProfiles",
+      "Effect": "Allow",
+      "Action": [
+        "iam:CreateRole",
+        "iam:DeleteRole",
+        "iam:GetRole",
+        "iam:TagRole",
+        "iam:UntagRole",
+        "iam:UpdateAssumeRolePolicy",
+        "iam:AttachRolePolicy",
+        "iam:DetachRolePolicy",
+        "iam:PutRolePolicy",
+        "iam:DeleteRolePolicy",
+        "iam:GetRolePolicy",
+        "iam:ListRolePolicies",
+        "iam:ListAttachedRolePolicies",
+        "iam:ListInstanceProfilesForRole",
+        "iam:PassRole",
+        "iam:CreateInstanceProfile",
+        "iam:DeleteInstanceProfile",
+        "iam:GetInstanceProfile",
+        "iam:TagInstanceProfile",
+        "iam:AddRoleToInstanceProfile",
+        "iam:RemoveRoleFromInstanceProfile",
+        "iam:CreatePolicy",
+        "iam:DeletePolicy",
+        "iam:GetPolicy",
+        "iam:GetPolicyVersion",
+        "iam:ListPolicyVersions",
+        "iam:CreatePolicyVersion",
+        "iam:DeletePolicyVersion",
+        "iam:TagPolicy",
+        "iam:UntagPolicy",
+        "iam:CreateOpenIDConnectProvider",
+        "iam:DeleteOpenIDConnectProvider",
+        "iam:GetOpenIDConnectProvider",
+        "iam:TagOpenIDConnectProvider",
+        "iam:UntagOpenIDConnectProvider"
+      ],
+      "Resource": [
+        "arn:aws:iam::*:role/eksctl-spotguard-*",
+        "arn:aws:iam::*:role/spotguard-*",
+        "arn:aws:iam::*:role/KarpenterNodeRole-spotguard",
+        "arn:aws:iam::*:instance-profile/eksctl-spotguard-*",
+        "arn:aws:iam::*:instance-profile/spotguard_*",
+        "arn:aws:iam::*:policy/eksctl-spotguard-*",
+        "arn:aws:iam::*:policy/KarpenterController*-spotguard",
+        "arn:aws:iam::*:oidc-provider/oidc.eks.us-east-1.amazonaws.com/*"
+      ]
+    },
+    {
+      "Sid": "IamRead",
+      "Effect": "Allow",
+      "Action": [
+        "iam:GetRole",
+        "iam:GetUser",
+        "iam:GetPolicy",
+        "iam:ListRoles",
+        "iam:ListPolicies",
+        "iam:ListInstanceProfiles",
+        "iam:ListOpenIDConnectProviders"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "SimulateOwnPermissions",
+      "Effect": "Allow",
+      "Action": [
+        "iam:SimulatePrincipalPolicy",
+        "iam:GetContextKeysForPrincipalPolicy"
+      ],
+      "Resource": "arn:aws:iam::*:user/${aws:username}"
+    },
+    {
+      "Sid": "ServiceLinkedRoles",
+      "Effect": "Allow",
+      "Action": "iam:CreateServiceLinkedRole",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "iam:AWSServiceName": [
+            "eks.amazonaws.com",
+            "eks-nodegroup.amazonaws.com",
+            "spot.amazonaws.com",
+            "autoscaling.amazonaws.com",
+            "fis.amazonaws.com"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "KarpenterInterruptionQueue",
+      "Effect": "Allow",
+      "Action": "sqs:*",
+      "Resource": "arn:aws:sqs:us-east-1:*:spotguard"
+    },
+    {
+      "Sid": "KarpenterEventRules",
+      "Effect": "Allow",
+      "Action": "events:*",
+      "Resource": "arn:aws:events:us-east-1:*:rule/*"
+    },
+    {
+      "Sid": "AppImageRepository",
+      "Effect": "Allow",
+      "Action": "ecr:*",
+      "Resource": "arn:aws:ecr:us-east-1:*:repository/spotguard/*"
+    },
+    {
+      "Sid": "FaultInjection",
+      "Effect": "Allow",
+      "Action": "fis:*",
+      "Resource": "*"
+    },
+    {
+      "Sid": "ProjectBudgetsOnly",
+      "Effect": "Allow",
+      "Action": [
+        "budgets:ModifyBudget",
+        "budgets:TagResource",
+        "budgets:UntagResource"
+      ],
+      "Resource": "arn:aws:budgets::*:budget/spotguard-*"
+    },
+    {
+      "Sid": "ReadOnlyAccountChecks",
+      "Effect": "Allow",
+      "Action": [
+        "sqs:ListQueues",
+        "events:ListRules",
+        "ecr:GetAuthorizationToken",
+        "ecr:DescribeRepositories",
+        "servicequotas:GetServiceQuota",
+        "servicequotas:GetAWSDefaultServiceQuota",
+        "servicequotas:ListServiceQuotas",
+        "pricing:GetProducts",
+        "pricing:DescribeServices",
+        "pricing:GetAttributeValues",
+        "tag:GetResources",
+        "organizations:DescribeOrganization",
+        "freetier:GetAccountPlanState",
+        "freetier:ListAccountActivities",
+        "budgets:ViewBudget",
+        "budgets:ListTagsForResource",
+        "sts:DecodeAuthorizationMessage"
+      ],
+      "Resource": "*"
+    }
+  ]
+}
