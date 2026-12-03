@@ -38,6 +38,7 @@
         "iam:GetRole",
         "iam:TagRole",
         "iam:UntagRole",
+        "iam:ListRoleTags",
         "iam:UpdateAssumeRolePolicy",
         "iam:AttachRolePolicy",
         "iam:DetachRolePolicy",
@@ -48,12 +49,9 @@
         "iam:ListAttachedRolePolicies",
         "iam:ListInstanceProfilesForRole",
         "iam:PassRole",
-        "iam:CreateInstanceProfile",
-        "iam:DeleteInstanceProfile",
         "iam:GetInstanceProfile",
-        "iam:TagInstanceProfile",
-        "iam:AddRoleToInstanceProfile",
         "iam:RemoveRoleFromInstanceProfile",
+        "iam:DeleteInstanceProfile",
         "iam:CreatePolicy",
         "iam:DeletePolicy",
         "iam:GetPolicy",
@@ -61,6 +59,7 @@
         "iam:ListPolicyVersions",
         "iam:CreatePolicyVersion",
         "iam:DeletePolicyVersion",
+        "iam:ListEntitiesForPolicy",
         "iam:TagPolicy",
         "iam:UntagPolicy",
         "iam:CreateOpenIDConnectProvider",
@@ -73,7 +72,7 @@
         "arn:aws:iam::*:role/eksctl-spotguard-*",
         "arn:aws:iam::*:role/spotguard-*",
         "arn:aws:iam::*:role/KarpenterNodeRole-spotguard",
-        "arn:aws:iam::*:instance-profile/eksctl-spotguard-*",
+        "arn:aws:iam::*:instance-profile/karpenter/us-east-1/spotguard/*",
         "arn:aws:iam::*:instance-profile/spotguard_*",
         "arn:aws:iam::*:policy/eksctl-spotguard-*",
         "arn:aws:iam::*:policy/KarpenterController*-spotguard",
@@ -130,7 +129,7 @@
       "Sid": "KarpenterEventRules",
       "Effect": "Allow",
       "Action": "events:*",
-      "Resource": "arn:aws:events:us-east-1:*:rule/*"
+      "Resource": "arn:aws:events:us-east-1:*:rule/Karpenter-spotguard*"
     },
     {
       "Sid": "AppImageRepository",
@@ -145,14 +144,14 @@
       "Resource": "*"
     },
     {
-      "Sid": "ProjectBudgetsOnly",
+      "Sid": "TerraformBudgetsOnly",
       "Effect": "Allow",
       "Action": [
         "budgets:ModifyBudget",
         "budgets:TagResource",
         "budgets:UntagResource"
       ],
-      "Resource": "arn:aws:budgets::*:budget/spotguard-*"
+      "Resource": "arn:aws:budgets::*:budget/spotguard-tf-*"
     },
     {
       "Sid": "ReadOnlyAccountChecks",

@@ -18,6 +18,12 @@
       "Resource": "*"
     },
     {
+      "Sid": "NoRoleAssumption",
+      "Effect": "Deny",
+      "Action": "sts:AssumeRole",
+      "Resource": "*"
+    },
+    {
       "Sid": "OnlyUsEast1",
       "Effect": "Deny",
       "Action": [

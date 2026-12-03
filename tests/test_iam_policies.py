@@ -55,7 +55,8 @@ class IamPoliciesTest(unittest.TestCase):
         name = cluster_name()
         self.assertTrue(by_sid["KarpenterInterruptionQueue"]["Resource"].endswith(f":{name}"))
         self.assertIn(f"repository/{name}/", by_sid["AppImageRepository"]["Resource"])
-        self.assertIn(f"budget/{name}-", by_sid["ProjectBudgetsOnly"]["Resource"])
+        # Only the Terraform budgets: the console budgets (SpotGuard-*) must stay out of reach
+        self.assertTrue(by_sid["TerraformBudgetsOnly"]["Resource"].endswith(f"budget/{name}-tf-*"))
 
     def test_guardrails_only_deny(self):
         policy = load("spotguard-guardrails-policy.json")
