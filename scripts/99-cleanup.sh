@@ -86,8 +86,8 @@ if [ "${MODE}" = "--all" ]; then
   else
     echo "!! no local Terraform state: deleting with the AWS CLI"
     aws ecr delete-repository --repository-name "${C}/spot-demo" --force >/dev/null 2>&1 || true
-    aws budgets delete-budget --account-id "${AWS_ACCOUNT_ID}" --budget-name "${C}-budget" 2>/dev/null || true
-    aws budgets delete-budget --account-id "${AWS_ACCOUNT_ID}" --budget-name "${C}-project-budget" 2>/dev/null || true
+    aws budgets delete-budget --account-id "${AWS_ACCOUNT_ID}" --budget-name "${C}-tf-account" 2>/dev/null || true
+    aws budgets delete-budget --account-id "${AWS_ACCOUNT_ID}" --budget-name "${C}-tf-project" 2>/dev/null || true
     for t in $(aws fis list-experiment-templates \
                  --query "experimentTemplates[?tags.Name=='${C}-spot-interruption'].id" --output text); do
       aws fis delete-experiment-template --id "${t}" >/dev/null && echo "   deleted FIS template: ${t}"

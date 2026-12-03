@@ -6,6 +6,10 @@ SHELL := /usr/bin/env bash
 .DEFAULT_GOAL := help
 PY ?= python3
 SINCE ?= 15m
+# Hides 12-digit account IDs in command output (screenshots, recordings, transcripts)
+MASK := sed -E 's/[0-9]{12}/************/g'
+# Terraform targets refuse to run without the account guard exported by env.sh
+TF_GUARD := test -n "$${TF_VAR_expected_account_id:-}" || { echo "ERROR: run 'source ./env.sh' first (account guard)"; exit 1; }
 
 .PHONY: help check test dashboard fmt app-run docker-build tf-validate \
         account-check env-local leftovers costs tf-plan tf-apply \
@@ -51,16 +55,18 @@ leftovers: ## [AWS] Is anything from the project still running? Run at the START
 costs: ## [AWS] Spot vs On-Demand prices + projection (read-only API calls; use PY=~/.venvs/spot/bin/python)
 	$(PY) scripts/cost_analysis.py --region "$${AWS_DEFAULT_REGION:-us-east-1}" --nodes 10 --od-share 0.3
 
-tf-plan: ## [AWS] terraform init + plan (writes terraform/tfplan, ignored by Git)
+tf-plan: ## [AWS] terraform init + plan (writes terraform/tfplan, ignored by Git; account IDs masked)
+	@$(TF_GUARD)
 	terraform -chdir=terraform init -input=false
-	terraform -chdir=terraform plan -out tfplan
+	set -o pipefail; terraform -chdir=terraform plan -out tfplan -no-color | $(MASK)
 
 report: ## [AWS] Availability report: make report SINCE=10m  (or SINCE=<t0 printed by a test script>)
 	./scripts/availability-report.sh $(SINCE)
 
 # ---------------------------------------------------------------- AWS, billable ($)
-tf-apply: ## [AWS][$] Apply the reviewed plan: ECR repository, budgets, FIS template
-	terraform -chdir=terraform apply tfplan
+tf-apply: ## [AWS][$] Apply the reviewed plan: ECR repository, FIS template (budgets only if enabled)
+	@$(TF_GUARD)
+	set -o pipefail; terraform -chdir=terraform apply -no-color tfplan | $(MASK)
 
 cluster: ## [AWS][$] Phase 2: Karpenter stack + EKS cluster (~20 min) — billing starts
 	./scripts/10-create-cluster.sh

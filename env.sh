@@ -45,6 +45,8 @@ if [ "${AWS_ACCOUNT_ID}" != "${EXPECTED_ACCOUNT_ID:-}" ]; then
   return 1
 fi
 unset _ident _arn
+# Same guard for Terraform: the AWS provider refuses any other account (allowed_account_ids).
+export TF_VAR_expected_account_id="${EXPECTED_ACCOUNT_ID}"
 
 TEMPOUT="${TEMPOUT:-$(mktemp)}"
 export TEMPOUT

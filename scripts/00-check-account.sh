@@ -18,7 +18,7 @@ if [ -z "${EXPECTED_ACCOUNT_ID:-}" ] && [ -f ./env.local.sh ]; then
 fi
 export AWS_PROFILE="${AWS_PROFILE:-ensah}"
 export AWS_PAGER=""
-REGION="${AWS_DEFAULT_REGION:-us-east-1}"
+REGION="us-east-1"                           # project region: the guardrail policy denies every other one
 C="${CLUSTER_NAME:-spotguard}"
 K8S="${K8S_VERSION:-1.36}"
 SYSTEM_TYPE="t3.large"                       # cluster/cluster.yaml (On-Demand system node)
@@ -46,8 +46,14 @@ MASKED="****${ACCOUNT: -4}"
 case "${ARN}" in
   *:root)                fail "root credentials detected: sign in as your IAM user (aws login)"; exit 1 ;;
   arn:aws:iam::*:user/*) pass "IAM user ${ARN##*/} in account ${MASKED}" ;;
-  *)                     info "identity ${ARN##*:} in account ${MASKED} (not an IAM user: the IAM simulation is skipped)" ;;
+  *)                     info "not an IAM user identity (role or federated session) in account ${MASKED}: the IAM simulation is skipped" ;;
 esac
+# Static keys in ~/.aws/credentials override credential_process: they could point at another account.
+if [ -n "$(aws configure get aws_access_key_id --profile "${AWS_PROFILE}" 2>/dev/null)" ]; then
+  fail "profile ${AWS_PROFILE} still has static access keys (~/.aws/credentials): remove them and deactivate the keys (docs/troubleshooting.md)"
+else
+  pass "profile ${AWS_PROFILE} holds no static access keys (temporary credentials only)"
+fi
 if [ -z "${EXPECTED_ACCOUNT_ID:-}" ]; then
   info "EXPECTED_ACCOUNT_ID not set yet: run 'make env-local' (writes env.local.sh from STS, never prints the ID)"
 elif [ "${ACCOUNT}" = "${EXPECTED_ACCOUNT_ID}" ]; then
@@ -101,18 +107,22 @@ fi
 
 # ------------------------------------------------------------------ 5. quotas
 section "EC2 vCPU quotas in ${REGION} (the only hard cap on what can run)"
-quota_check() {  # quota_check CODE LABEL NEEDED
-  local code="$1" label="$2" need="$3" value
-  if value="$(aws service-quotas get-service-quota --region "${REGION}" --service-code ec2 --quota-code "${code}" \
-                --query 'Quota.Value' --output text 2>&1)"; then
-    value="${value%.*}"
-    if [ "${value}" -ge "${need}" ] 2>/dev/null; then
-      pass "${label}: ${value} vCPU (needs >= ${need})"
-    else
-      fail "${label}: ${value} vCPU, needs >= ${need}: request an increase yourself in Service Quotas (free, your decision)"
+quota_check() {  # quota_check CODE LABEL NEEDED (applied value, else the AWS default)
+  local code="$1" label="$2" need="$3" value source="applied"
+  if ! value="$(aws service-quotas get-service-quota --region "${REGION}" --service-code ec2 --quota-code "${code}" \
+                  --query 'Quota.Value' --output text 2>&1)"; then
+    source="AWS default"
+    if ! value="$(aws service-quotas get-aws-default-service-quota --region "${REGION}" --service-code ec2 \
+                    --quota-code "${code}" --query 'Quota.Value' --output text 2>&1)"; then
+      blocked "${label}: $(mask "${value}")"
+      return
     fi
+  fi
+  value="${value%.*}"
+  if [ "${value}" -ge "${need}" ] 2>/dev/null; then
+    pass "${label}: ${value} vCPU, ${source} (needs >= ${need})"
   else
-    blocked "${label}: $(mask "${value}")"
+    fail "${label}: ${value} vCPU, ${source}, needs >= ${need}: the account owner requests an increase as root in Service Quotas (free; the IAM user is denied it on purpose)"
   fi
 }
 quota_check L-1216C47A "Running On-Demand Standard instances" "${NEED_OD}"
@@ -192,18 +202,25 @@ simulate() {  # simulate RESOURCE_ARN ACTION... : one result line per action
 }
 if [[ "${ARN}" == arn:aws:iam::*:user/* ]]; then
   A="arn:aws:iam::${ACCOUNT}"
+  # Creation AND teardown: a permission missing at cleanup time would leave billable resources behind.
   simulate "*" ec2:CreateFleet ec2:RunInstances ec2:CreateLaunchTemplate ec2:CreateTags ec2:CreateVpc \
-    eks:CreateCluster eks:CreatePodIdentityAssociation cloudformation:CreateStack ecr:GetAuthorizationToken \
+    ec2:TerminateInstances ec2:DeleteLaunchTemplate eks:CreateCluster eks:CreatePodIdentityAssociation \
+    eks:DeleteCluster cloudformation:CreateStack cloudformation:DeleteStack ecr:GetAuthorizationToken \
     fis:CreateExperimentTemplate fis:StartExperiment
-  simulate "${A}:role/eksctl-${C}-cluster-ServiceRole-SIMULATION" iam:CreateRole iam:PassRole iam:AttachRolePolicy
-  simulate "${A}:role/${C}-karpenter" iam:CreateRole iam:PassRole
-  simulate "${A}:role/KarpenterNodeRole-${C}" iam:CreateRole iam:AttachRolePolicy
-  simulate "${A}:role/${C}-fis-spot" iam:CreateRole iam:PutRolePolicy iam:PassRole
-  simulate "${A}:policy/KarpenterControllerNodeLifecyclePolicy-${C}" iam:CreatePolicy
-  simulate "${A}:oidc-provider/oidc.eks.${REGION}.amazonaws.com/id/SIMULATION" iam:CreateOpenIDConnectProvider
-  simulate "arn:aws:sqs:${REGION}:${ACCOUNT}:${C}" sqs:CreateQueue sqs:SendMessage
-  simulate "arn:aws:events:${REGION}:${ACCOUNT}:rule/Karpenter-${C}-SIMULATION" events:PutRule events:PutTargets
-  simulate "arn:aws:ecr:${REGION}:${ACCOUNT}:repository/${C}/spot-demo" ecr:CreateRepository ecr:PutImage
+  simulate "${A}:role/eksctl-${C}-cluster-ServiceRole-SIMULATION" iam:CreateRole iam:PassRole iam:AttachRolePolicy iam:DeleteRole
+  simulate "${A}:role/${C}-karpenter" iam:CreateRole iam:PassRole iam:DeleteRole
+  simulate "${A}:role/KarpenterNodeRole-${C}" iam:CreateRole iam:AttachRolePolicy iam:DetachRolePolicy iam:DeleteRole
+  simulate "${A}:role/${C}-fis-spot" iam:CreateRole iam:PutRolePolicy iam:PassRole iam:DeleteRole
+  simulate "${A}:policy/KarpenterControllerNodeLifecyclePolicy-${C}" iam:CreatePolicy iam:ListEntitiesForPolicy iam:DeletePolicy
+  simulate "${A}:instance-profile/karpenter/${REGION}/${C}/SIMULATION/${C}_SIMULATION" \
+    iam:RemoveRoleFromInstanceProfile iam:DeleteInstanceProfile
+  simulate "${A}:oidc-provider/oidc.eks.${REGION}.amazonaws.com/id/SIMULATION" \
+    iam:CreateOpenIDConnectProvider iam:DeleteOpenIDConnectProvider
+  simulate "arn:aws:sqs:${REGION}:${ACCOUNT}:${C}" sqs:CreateQueue sqs:SendMessage sqs:DeleteQueue
+  simulate "arn:aws:events:${REGION}:${ACCOUNT}:rule/Karpenter-${C}-SIMULATION" \
+    events:PutRule events:PutTargets events:RemoveTargets events:DeleteRule
+  simulate "arn:aws:ecr:${REGION}:${ACCOUNT}:repository/${C}/spot-demo" ecr:CreateRepository ecr:PutImage ecr:DeleteRepository
+  simulate "arn:aws:budgets::${ACCOUNT}:budget/${C}-tf-account" budgets:ModifyBudget
 else
   info "IAM simulation skipped: it runs only for an IAM user identity (aws login)"
 fi
@@ -248,11 +265,13 @@ else
   blocked "eks describe-cluster-versions: $(mask "${out}")"
 fi
 for addon in eks-pod-identity-agent metrics-server; do
-  if out="$(aws eks describe-addon-versions --region "${REGION}" --kubernetes-version "${K8S}" --addon-name "${addon}" \
-              --query 'length(addons)' --output text 2>&1)" && [ "${out}" -ge 1 ] 2>/dev/null; then
+  if ! out="$(aws eks describe-addon-versions --region "${REGION}" --kubernetes-version "${K8S}" --addon-name "${addon}" \
+                --query 'length(addons)' --output text 2>&1)"; then
+    blocked "EKS add-on ${addon}: $(mask "${out}")"
+  elif [ "${out}" -ge 1 ] 2>/dev/null; then
     pass "EKS add-on ${addon} available for ${K8S}"
   else
-    fail "EKS add-on ${addon} not available for ${K8S}: $(mask "${out}")"
+    fail "EKS add-on ${addon} not available for ${K8S}"
   fi
 done
 if out="$(aws fis get-action --region "${REGION}" --id aws:ec2:send-spot-instance-interruptions \
@@ -266,7 +285,7 @@ fi
 section "Name collisions (before 'make cluster', nothing of the cluster may exist)"
 collision() {  # collision LABEL command... : PASS when the command prints nothing
   local label="$1" out; shift
-  if ! out="$("$@" 2>&1)"; then blocked "${label}: $(mask "${out}")"; return; fi
+  if ! out="$("$@" 2>/dev/null)"; then blocked "${label}: AWS call failed (permission or CLI error)"; return; fi
   out="$(tr '\t' ' ' <<<"${out}" | grep -vE '^\s*(None)?\s*$')"
   if [ -z "${out}" ]; then pass "${label}: none"
   else fail "${label} already exists: $(mask "${out}") (make leftovers, then make cleanup)"; fi
@@ -276,8 +295,10 @@ collision "CloudFormation stacks"   aws cloudformation list-stacks --region "${R
 collision "Karpenter IAM roles"     aws iam list-roles --query "Roles[?RoleName=='KarpenterNodeRole-${C}' || RoleName=='${C}-karpenter'].RoleName" --output text
 collision "Karpenter IAM policies"  aws iam list-policies --scope Local --query "Policies[?ends_with(PolicyName,'-${C}')].PolicyName" --output text
 collision "SQS queue ${C}"          aws sqs list-queues --region "${REGION}" --queue-name-prefix "${C}" --query QueueUrls --output text
-if out="$(aws ecr describe-repositories --region "${REGION}" --query "repositories[?repositoryName=='${C}/spot-demo'].repositoryName" --output text 2>&1)"; then
+if out="$(aws ecr describe-repositories --region "${REGION}" --query "repositories[?repositoryName=='${C}/spot-demo'].repositoryName" --output text 2>/dev/null)"; then
   info "ECR repository ${C}/spot-demo: $([ -n "${out}" ] && echo "present (created by make tf-apply)" || echo "not created yet (make tf-apply)")"
+else
+  blocked "ECR repository lookup: AWS call failed (permission or CLI error)"
 fi
 section "Capacity and access"
 if out="$(aws ec2 describe-vpcs --region "${REGION}" --query 'length(Vpcs)' --output text 2>&1)"; then
@@ -303,12 +324,13 @@ if out="$(aws budgets describe-budgets --account-id "${ACCOUNT}" \
     excluded=0
     while IFS=$'\t' read -r name amount unit period credit; do
       [ -n "${name}" ] || continue
-      if [ "${credit}" = "False" ]; then
-        excluded=$((excluded + 1))
-        info "budget '${name}': ${amount} ${unit} ${period,,}, credits excluded: alerts on real usage"
-      else
-        info "budget '${name}': ${amount} ${unit} ${period,,}, credits INCLUDED: net cost stays \$0 while credits pay, so it never alerts"
-      fi
+      case "${credit}" in
+        False) excluded=$((excluded + 1))
+               info "budget '${name}': ${amount} ${unit} ${period,,}, credits excluded: alerts on real usage" ;;
+        True)  info "budget '${name}': ${amount} ${unit} ${period,,}, credits INCLUDED: net cost stays \$0 while credits pay, so it never alerts" ;;
+        *)     info "budget '${name}': ${amount} ${unit} ${period,,}, credit setting unknown (check it in the console)" ;;
+      esac
+      [[ "${name}" == "${C}-tf-"* ]] && info "budget '${name}' comes from Terraform: keep it only if no console budget does the same job"
     done <<<"${out}"
     if [ "${excluded}" -ge 1 ]; then pass "${excluded} budget(s) measure the cost with credits excluded"
     else fail "every budget includes credits: edit one (Budgets > Edit > Advanced options > untick Credits)"; fi
