@@ -21,6 +21,24 @@ C_total = C_EKS + C_system node + Σ C_Spot nodes + C_On-Demand fallback + C_pub
 - **What Spot does not reduce:** the EKS control plane, EBS, public IPv4, data transfer, and a NAT gateway
   (avoided here).
 
+### Demonstration budget (estimate, to compare with Cost Explorer at the end)
+
+| Session | Cluster time | Content | Estimate |
+|---|---|---|---|
+| S0 | 0 | `make tf-apply`: ECR + FIS template and role (ECR storage ≈ $0.01/month) | ≈ $0 |
+| S1 | ~4 h + 0.6 h create/delete | T1, T2 ×2, T4, T5, captures | ≈ $1.30 |
+| S2 | ~3 h + 0.6 h | T3 ×2 (FIS ≈ $0.20–0.30 each, no paid reports), T6, `make costs` | ≈ $1.50 |
+| S3 | ~3 h + 0.6 h | Final demonstration / recording | ≈ $1.00 |
+| S4 | 0 | `make cleanup-all`; Cost Explorer ≥ 24 h later | $0 |
+| **Total** | ~10 h running | | **≈ $4** (range $3.5–6; +$1 per rehearsal) |
+
+- Creation and deletion phases cost ≈ $0.19/h (control plane + system node only).
+- Not created at all: NAT gateway, load balancer, CloudWatch Logs, persistent volumes, FIS experiment reports
+  ($5 each). The Cost Explorer **API** ($0.01 per request) is not used; its console is free.
+- **Main risk:** a forgotten cluster (≈ +$4 per night, ≈ +$49 per week). Budgets only alert, with a delay;
+  the hard caps are the vCPU quotas and the NodePool limits, and the real protection is `make cleanup` +
+  `make leftovers` at the end of every session.
+
 ## 2. Measured Spot and On-Demand prices: `scripts/cost_analysis.py`
 
 ```bash
@@ -50,8 +68,9 @@ denied, pass the On-Demand prices manually: `--od-prices c6i.large=0.085,m6i.lar
 
 ## 4. Real billed cost
 
-- **Billing → Cost allocation tags:** the owner activates `project`. It is set by eksctl, Karpenter, Terraform,
-  the Karpenter CloudFormation stack and FIS experiments, but only shows up about 24 h after activation.
+- **Billing → Cost allocation tags:** activate `project` (account owner, as root, after the first
+  `make tf-apply`). It is set by eksctl, Karpenter, Terraform, the Karpenter CloudFormation stack and FIS
+  experiments, but only shows up about 24 h after activation.
 - **Cost Explorer:** group by *Purchase option* (Spot / On-Demand) and by *Service*, filtered on
   `project = spotguard`. Data arrives with about 24 h delay, so capture it **at the end of the project**.
   Auto-assigned public IPv4 addresses and data transfer cannot be tagged; they appear account-wide.

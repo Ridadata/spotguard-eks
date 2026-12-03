@@ -96,7 +96,8 @@ one is reclaimed. Details, sequence diagram and design decisions: [docs/architec
 ├── karpenter/           EC2NodeClass + Spot / On-Demand NodePools
 ├── k8s/                 Namespace, RBAC, Deployment, Service, PDB, PodMonitor, probe, HPA, test workloads
 ├── monitoring/          kube-prometheus-stack values + Grafana dashboard generator
-├── terraform/           ECR, budgets, least-privilege AWS FIS template
+├── terraform/           ECR, optional budgets, least-privilege AWS FIS template
+├── iam/                 Operator IAM policies (scoped permissions + guardrails) for the aws-login user
 ├── scripts/             Deployment phases, chaos tests, reports, cleanup, checks (lib/ = shared guards)
 ├── tests/               Unit tests (stdlib unittest)
 ├── docs/                Architecture, setup, runbook, testing, costs, deliverables, audit
@@ -123,21 +124,25 @@ Workstation setup (WSL2 Ubuntu, tool versions, install commands): **[docs/setup.
 ### 2. AWS session
 
 > [!WARNING]
-> The AWS account is owned by someone else. Every command that creates, changes or deletes a resource
-> must be **explicitly approved** before it runs, and **every session ends with `make cleanup`**.
-> The full stack costs about **$0.28/hour**; a forgotten cluster costs ~$200/month.
+> The project runs on a personal AWS account: Free Tier credits first, then a real card. Every command
+> that creates, changes or deletes a resource must be **explicitly approved** before it runs, and **every
+> session ends with `make cleanup`**. The full stack costs about **$0.28/hour**; a forgotten cluster costs
+> ~$200/month.
 
 ```bash
-cp env.local.sh.example env.local.sh   # once: put the owner's 12-digit account ID in it
+aws login --profile ensah-login --remote   # every 12 h: temporary credentials, no access keys (docs/setup.md)
+make account-check                     # once: read-only readiness check (plan, SCPs, quotas, CreateFleet, IAM, budgets)
+make env-local                         # once: env.local.sh from STS (the account ID is never printed)
 source ./env.sh                        # every terminal: variables + identity guard (profile, account, never root)
 make leftovers                         # read-only: nothing must be running before you start
-make tf-plan && make tf-apply          # once: ECR, budgets (alerts to you AND the owner), FIS template
+make tf-plan && make tf-apply          # once: ECR, FIS template (budgets optional: no duplicate of console budgets)
 make up                                # phases 2-5: cluster, monitoring, Karpenter, image, app (~30 min)
 make interrupt && make report SINCE=<t0 printed by the script>   # test T2
 make cleanup                           # MANDATORY: deletes everything, then verifies nothing is left
 ```
 
-Step-by-step operations, checks and screenshots to take: **[docs/runbook.md](docs/runbook.md)**.
+Account type, IAM user and authentication: **[docs/setup.md](docs/setup.md)**. Step-by-step operations,
+checks and screenshots to take: **[docs/runbook.md](docs/runbook.md)**.
 
 ---
 
@@ -173,11 +178,14 @@ hourly cost and savings. Method and discussion: **[docs/cost-analysis.md](docs/c
 
 ## Safety and cost controls
 
+- **Temporary credentials only:** an IAM user signs in with `aws login` (MFA); no access keys exist. Its
+  permissions are scoped to the project's resource names, with explicit denies on purchases and on every
+  region but `us-east-1` ([iam/](iam/)).
 - **Identity guard** (`env.sh`, `scripts/lib/common.sh`): every script refuses root credentials, the wrong
   account (`EXPECTED_ACCOUNT_ID`) and the wrong kubectl context.
 - **Hard caps:** NodePool `limits.cpu` and the account's vCPU quotas bound what Karpenter can launch.
-- **Budgets:** account-wide alerts at 50 %, 80 % and forecast 100 %, sent to both of you and the account
-  owner, with credits excluded so alerts still fire. An optional project-only budget filters on the tag.
+- **Budgets:** measured **before credits**, so alerts fire even while credits pay the bill. They can live in
+  the console or come from Terraform (`enable_account_budget`), never both. A budget is an alert, not a limit.
 - **Tagging:** every taggable billable resource carries `project=spotguard` (eksctl, Karpenter,
   Terraform, the CloudFormation stack and FIS experiments).
 - **Verified teardown:** `make cleanup` deletes in dependency order, with fallbacks, and ends with

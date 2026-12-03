@@ -16,7 +16,7 @@ cost table and the timeline of each test. Never paste credentials, account IDs o
 - Issues met and how they were solved: ...
 - `make cleanup` result: ✅ nothing left / ❌ (what remained, how it was fixed)
 - Estimated cost: duration × 0.28 $/h + ~0.15 $ = ... $
-- Account owner notified: yes / no
+- Cleanup verified (`make leftovers` ✅): yes / no
 ```
 
 ## Entries

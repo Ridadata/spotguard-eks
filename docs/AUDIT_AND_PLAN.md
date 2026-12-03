@@ -8,7 +8,7 @@
 | **Audit date** | 2026-11-30 |
 | **Fixes applied** | 2026-12-01, branch `feat/pre-aws-baseline` |
 | **Audited baseline** | `07995e1` (initial skeleton: the original French guide plus the project files) |
-| **Constraint** | All AWS work happens in a **friend's paid AWS account**. Cost control and complete cleanup come first. We use AWS CLI profile `ensah` and never root. |
+| **Constraint** | Since 2026-12-03, all AWS work happens in **Rida's personal AWS account** (Free Tier credits first, then his card; target $5–10, ceiling $20). Cost control and complete cleanup come first. Profile `ensah` (`aws login` + `credential_process`), never root, no access keys. *(Before: a friend's account; the findings below were written for it.)* |
 
 ## 1. Status
 
@@ -109,12 +109,16 @@
 
 | Gate | Where | State |
 |---|---|---|
-| Workstation tools | [setup.md §1](setup.md) | ⏳ |
-| AWS profile `ensah` + `env.local.sh` | [setup.md §2](setup.md) | ⏳ |
-| Read-only account check (`make account-check`): quotas `<Q_OD>` / `<Q_SPOT>`, Spot dry run, collisions | [setup.md §2](setup.md) | ⏳ |
+| Workstation tools in WSL (AWS CLI ≥ 2.32, eksctl, kubectl, Helm, Terraform, jq) + Docker WSL integration | [setup.md §1](setup.md) | ⏳ |
+| Standalone account on the Paid plan | [setup.md §2.1](setup.md) | ⏳ (Paid plan selected; to verify) |
+| IAM user `spotguard-operators` group (scoped policies + guardrails), MFA, no access keys | [setup.md §2.2](setup.md) | ⏳ |
+| Profiles `ensah-login` (`aws login`) + `ensah` (`credential_process`) | [setup.md §2.3](setup.md) | ⏳ |
+| `make env-local` + `terraform.tfvars` (`enable_account_budget = false`) | [setup.md §2.4](setup.md) | ⏳ |
+| Read-only account check (`make account-check`): plan, SCPs, quotas, Spot/On-Demand/CreateFleet dry runs, IAM simulation, EKS, FIS, budgets | [setup.md §2.5](setup.md) | ⏳ |
 | NodePool limits adapted to the real quotas | [setup.md, table](setup.md) | ⏳ |
-| Billing access, Cost Explorer, `project` tag activation (owner) | [setup.md §2](setup.md) | ⏳ |
-| This PR merged, CI green | GitHub | ⏳ |
+| Billing settings: credits' applicable products, budgets excluding credits, Cost Explorer opened | [setup.md §2.6](setup.md) | ⏳ |
+| `project` cost allocation tag activated (after the first `make tf-apply`) | [setup.md §2.6](setup.md) | ⏳ |
+| Account-readiness PR merged, CI green | GitHub | ⏳ |
 
 ## 5. Execution plan
 
@@ -146,3 +150,36 @@ Protocols: [testing.md](testing.md). Results: [RESULTS.md](RESULTS.md). Tag `v0.
   during and after an interruption; Cost Explorer ≥ 24 h after the last session.
 - **Professor access:** the repository is private. Add the supervisor as a read-only collaborator, or make
   the repository public after a final secret scan.
+
+## 9. Account readiness review (2026-12-03, personal account)
+
+Second audit, after the switch to a personal AWS account. Read-only: no AWS call was made. The results of
+`make account-check` are recorded here once the operator profile works (no account ID, no e-mail).
+
+| ID | Severity | Problem | Status |
+|---|---|---|---|
+| R1 | MAJOR | Rules and docs described a friend's account (owner, two alert addresses) | ✅ personal account with credits; same explicit-"go" rules |
+| R2 | MAJOR | "SCP error → switch to the Paid plan" was wrong: the managed SCPs of the "new AWS experience" sign-up deny `CreateFleet` and Spot on the Free **and** the Paid plan | ✅ [setup.md §2.1](setup.md), [troubleshooting.md](troubleshooting.md) |
+| R3 | MAJOR | `00-check-account.sh` missed the plan, Organizations/SCPs, `CreateFleet`, IAM, instance types per AZ, EKS/FIS availability and budget credits; its Spot dry run used only `t3.micro` | ✅ rewritten: PASS/FAIL/BLOCKED/INFO lines and exit code |
+| R4 | MAJOR | Long-term access keys assumed (`aws configure`) | ✅ `aws login` + `credential_process` (Go SDK v2 tools, Terraform and eksctl, do not support `aws login` directly) |
+| R5 | MAJOR | Terraform always created `spotguard-budget`, a duplicate of the console budget; `alert_emails` required 2 addresses | ✅ `enable_account_budget`; 0–10 addresses with preconditions |
+| R6 | MINOR | The account check and the guards printed the full account ID | ✅ masked; `make env-local` writes `env.local.sh` from STS |
+| R7 | MINOR | The budget check reported "DENIED" when an account had no budget | ✅ fixed in the rewrite |
+| R8 | MAJOR | No documented IAM permission set | ✅ [`iam/`](../iam/) policies + `tests/test_iam_policies.py` + [setup.md §2.2](setup.md) |
+| R9 | NICE | FIS role trust policy without confused-deputy guard | ✅ `aws:SourceAccount` + `aws:SourceArn` |
+| R10 | NICE | No Terraform lock file (n4) | ✅ `terraform/.terraform.lock.hcl` (`linux_amd64` + `windows_amd64`) |
+| R11 | NICE | Claude settings did not deny the login cache, credential export or access-key creation | ✅ `.claude/settings.json` |
+| R12 | MINOR | `99-cleanup.sh`: `kubectl … \| grep -q` under `pipefail` could fail by race (shellcheck SC2337) and skip the Kubernetes-side cleanup | ✅ plain string match |
+
+Cleanup coverage re-verified, unchanged:
+
+- Karpenter instances (cluster tag), launch templates (`karpenter.k8s.aws/cluster`), instance profiles of
+  `KarpenterNodeRole-spotguard`, EBS volumes (`deleteOnTermination`);
+- the eksctl VPC, NAT, EIP and stacks, the SQS queue, load balancers (cluster tag), running FIS experiments.
+
+No NAT gateway, load balancer, persistent volume or CloudWatch Logs group is created.
+
+### Readiness results
+
+Filled after the operator profile works: PASS / FAIL / BLOCKED per check of `make account-check`,
+`make leftovers`, `make check` and `make tf-plan`, and the GO / NO-GO decision.

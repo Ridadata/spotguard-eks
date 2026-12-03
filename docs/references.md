@@ -36,8 +36,21 @@ cite the date of every measurement in the report.
 - AWS FIS Spot interruption tutorial — <https://docs.aws.amazon.com/fis/latest/userguide/fis-tutorial-spot-interruptions.html>
 - AWS FIS pricing — <https://aws.amazon.com/fis/pricing/>
 - Free and Paid plans — <https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html>
+- `freetier get-account-plan-state` (plan type, remaining credits) — <https://docs.aws.amazon.com/cli/latest/reference/freetier/get-account-plan-state.html>
+- Sign up for AWS: new experience vs advanced — <https://docs.aws.amazon.com/accounts/latest/reference/sign-up-for-aws.html>
 - SCPs of the new account experience — <https://docs.aws.amazon.com/accounts/latest/reference/scps-and-rcps-for-projects.html>
+- AWS Budgets pricing (budgets without actions are free) — <https://aws.amazon.com/aws-cost-management/aws-budgets/pricing/>
 - Public IPv4 address pricing — <https://aws.amazon.com/blogs/aws/new-aws-public-ipv4-address-charge-public-ip-insights/>
+
+## Authentication and IAM (checked 2026-12-03)
+
+- `aws login` (console credentials for the CLI, AWS CLI ≥ 2.32, `--remote`, `credential_process` workaround) — <https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sign-in.html>
+- Login credentials provider: SDK support table (Go SDK v2 not supported; boto3 needs CRT) — <https://docs.aws.amazon.com/sdkref/latest/guide/feature-login-credentials.html>
+- `SignInLocalDevelopmentAccess` managed policy — <https://docs.aws.amazon.com/signin/latest/userguide/security-iam-awsmanpol.html>
+- eksctl minimum IAM policies — <https://docs.aws.amazon.com/eks/latest/eksctl/minimum-iam-policies.html>
+- IAM policy simulation (`SimulatePrincipalPolicy`, `OrganizationsDecisionDetail`) — <https://docs.aws.amazon.com/IAM/latest/APIReference/API_OrganizationsDecisionDetail.html>
+- EKS cluster versions API (standard vs extended support) — <https://docs.aws.amazon.com/cli/latest/reference/eks/describe-cluster-versions.html>
+- AWS FIS actions reference — <https://docs.aws.amazon.com/fis/latest/userguide/fis-actions-reference.html>
 
 ## Observability and tooling
 
