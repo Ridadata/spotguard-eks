@@ -2,14 +2,15 @@
 # env.sh — shared project variables and identity guard.
 # Usage (in EVERY new terminal, from the repository root):  source ./env.sh
 # Personal, unversioned values (EXPECTED_ACCOUNT_ID, another profile name) live in env.local.sh:
-#   cp env.local.sh.example env.local.sh    # then edit it
+#   make env-local    # once, after `aws login`: writes it from STS (see docs/setup.md)
 
 if [ "${BASH_SOURCE[0]}" = "${0}" ]; then
   echo "Source this file instead of running it: source ./env.sh" >&2
   exit 1
 fi
 
-# The AWS account belongs to a friend: NEVER use the default profile.
+# Project profile, never the default one. "ensah" is a credential_process profile fed by
+# `aws login --profile ensah-login` (temporary credentials, no access keys): see docs/setup.md.
 export AWS_PROFILE="ensah"
 if [ -f ./env.local.sh ]; then
   # shellcheck source=/dev/null
@@ -29,7 +30,7 @@ export PROJECT_TAG="spotguard"          # value of the "project" cost allocation
 
 # Identity guard: right profile, right account, never root.
 if ! _ident="$(aws sts get-caller-identity --query '[Account,Arn]' --output text 2>/dev/null)"; then
-  echo "ERROR: AWS profile '${AWS_PROFILE}' is not usable (keys, MFA or expired session?)" >&2
+  echo "ERROR: AWS profile '${AWS_PROFILE}' is not usable (session expired? run: aws login --profile ensah-login --remote)" >&2
   return 1
 fi
 read -r AWS_ACCOUNT_ID _arn <<<"${_ident}"
@@ -40,7 +41,7 @@ case "${_arn}" in
     return 1 ;;
 esac
 if [ "${AWS_ACCOUNT_ID}" != "${EXPECTED_ACCOUNT_ID:-}" ]; then
-  echo "ERROR: account ${AWS_ACCOUNT_ID} does not match EXPECTED_ACCOUNT_ID (see env.local.sh)" >&2
+  echo "ERROR: account ****${AWS_ACCOUNT_ID: -4} does not match EXPECTED_ACCOUNT_ID (run 'make env-local' once, or check AWS_PROFILE)" >&2
   return 1
 fi
 unset _ident _arn

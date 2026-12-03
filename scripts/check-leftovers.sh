@@ -3,7 +3,7 @@
 # Run it at the START and at the END of every session:
 #   ./scripts/check-leftovers.sh         start/end of a session (ECR, budget and FIS template are tolerated)
 #   ./scripts/check-leftovers.sh --all   end of the project (nothing at all may remain)
-# Filters on this project's names and tags only: the account owner's own resources are never counted.
+# Filters on this project's names and tags only: other resources of the account are never counted.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 # shellcheck source=scripts/lib/common.sh

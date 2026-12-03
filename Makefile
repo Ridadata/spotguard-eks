@@ -8,7 +8,7 @@ PY ?= python3
 SINCE ?= 15m
 
 .PHONY: help check test dashboard fmt app-run docker-build tf-validate \
-        account-check leftovers costs tf-plan tf-apply \
+        account-check env-local leftovers costs tf-plan tf-apply \
         cluster monitoring karpenter image deploy up \
         interrupt fis-interrupt terminate-node report cleanup cleanup-all
 
@@ -39,8 +39,11 @@ tf-validate: ## terraform init (no backend) + validate: downloads the AWS provid
 	terraform -chdir=terraform validate
 
 # ---------------------------------------------------------------- AWS, read-only
-account-check: ## [AWS] Day-1 check: identity, quotas, Spot dry run, name collisions (read-only)
+account-check: ## [AWS] Read-only readiness check: plan, SCPs, quotas, Spot/CreateFleet dry runs, IAM, EKS, FIS, budgets
 	@./scripts/00-check-account.sh
+
+env-local: ## [AWS] Write env.local.sh from STS (read-only call; never prints the full account ID)
+	@./scripts/init-env-local.sh
 
 leftovers: ## [AWS] Is anything from the project still running? Run at the START and END of every session
 	@./scripts/check-leftovers.sh

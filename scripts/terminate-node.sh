@@ -14,7 +14,7 @@ NODE="${1:-$(first_spot_node)}"
 INSTANCE_ID="$(kubectl get node "${NODE}" -o jsonpath='{.spec.providerID}' | awk -F/ '{print $NF}')"
 [ -n "${INSTANCE_ID}" ] || die "no instance ID found for node ${NODE}"
 
-# Shared account: only ever terminate an instance that belongs to OUR cluster.
+# Safety: only ever terminate an instance that belongs to OUR cluster.
 OWNER="$(aws ec2 describe-instances --instance-ids "${INSTANCE_ID}" \
   --query "Reservations[0].Instances[0].Tags[?Key=='kubernetes.io/cluster/${CLUSTER_NAME}'].Value | [0]" --output text)"
 [ "${OWNER}" = "owned" ] || die "refusing: ${INSTANCE_ID} does not belong to cluster ${CLUSTER_NAME}"
