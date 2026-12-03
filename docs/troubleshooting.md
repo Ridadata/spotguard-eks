@@ -24,11 +24,14 @@
 | `make image`: `Docker daemon not reachable` | Docker Desktop stopped or no WSL integration | Start Docker Desktop; enable WSL integration for Ubuntu |
 | eksctl: *AlreadyExistsException* (CloudFormation stack) | Leftovers from a previous attempt | `make cleanup`, then retry |
 | eksctl: zone without capacity | Temporary capacity shortage | Retry. eksctl already avoids zone `use1-az3` |
-| `Karpenter-…` stack deletion fails | Instance profile still attached to the node role | `make cleanup` removes leftover instance profiles before deleting the stack; otherwise delete the profile in IAM, then the stack |
+| `Karpenter-…` stack deletion fails | Instance profile still attached to the node role (Karpenter creates it under `/karpenter/us-east-1/spotguard/`), or a policy is still attached | `make cleanup` removes leftover instance profiles before deleting the stack; otherwise delete the profile in IAM, then the stack. `AccessDenied` here means the operator policy lacks a teardown permission: `make account-check` simulates them |
 | `make cleanup` ends with ❌ | Something is still running | Read the listed items; rerun `make cleanup` or delete them in the console; then `make leftovers` |
 | Empty cost panels in Grafana | Node labels not exported, or Karpenter not scraped | Prometheus → *Status → Targets* (`karpenter` UP); query `kube_node_labels` (must show `label_karpenter_sh_capacity_type`) |
 | No budget alert received | Budgets refresh a few times a day; or the budget includes credits (net cost stays $0) | Wait. Untick *Credits* in the budget's advanced options; check the e-mail recipients |
-| `terraform plan` wants to create `spotguard-budget` although a budget exists in the console | `enable_account_budget` is still `true` | Set `enable_account_budget = false` in `terraform.tfvars`: no duplicate budgets |
+| `terraform plan` wants to create `spotguard-tf-account` although a budget exists in the console | `enable_account_budget = true` in `terraform.tfvars` | Set it back to `false` (the default): no duplicate budgets |
+| `make tf-plan` → `run 'source ./env.sh' first (account guard)` | `TF_VAR_expected_account_id` not exported | `source ./env.sh` in the same terminal |
+| `make account-check` → `profile ensah still has static access keys` | Old `aws configure` keys in `~/.aws/credentials` override `credential_process` | Delete the `[ensah]` section of `~/.aws/credentials`, deactivate the keys in IAM, `./scripts/init-env-local.sh --force` |
+| Karpenter stack `CREATE_FAILED`: `AccessDenied` on `events:PutRule` | CloudFormation shortened a rule name that no longer starts with `Karpenter-spotguard` | Widen `KarpenterEventRules` in `iam/spotguard-operator-policy.json` (e.g. `rule/Karpenter-*`), update the policy, `make cleanup`, retry. Nothing is billed yet at this point |
 | `make interrupt` has no effect | Wrong SQS queue, or Karpenter without `interruptionQueue` | `aws sqs get-queue-url --queue-name $CLUSTER_NAME`; check the Karpenter Helm values |
 | The cluster does not delete (VPC dependencies) | A load balancer or nodes still present | `make cleanup` handles them; otherwise delete the `LoadBalancer` Services and NodePools, then rerun |
 | `pip install` fails with `externally-managed-environment` | Ubuntu 24.04 (PEP 668) | Use the venv: `python3 -m venv ~/.venvs/spot` |

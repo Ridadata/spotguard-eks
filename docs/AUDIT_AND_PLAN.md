@@ -170,6 +170,10 @@ Second audit, after the switch to a personal AWS account. Read-only: no AWS call
 | R10 | NICE | No Terraform lock file (n4) | ✅ `terraform/.terraform.lock.hcl` (`linux_amd64` + `windows_amd64`) |
 | R11 | NICE | Claude settings did not deny the login cache, credential export or access-key creation | ✅ `.claude/settings.json` |
 | R12 | MINOR | `99-cleanup.sh`: `kubectl … \| grep -q` under `pipefail` could fail by race (shellcheck SC2337) and skip the Kubernetes-side cleanup | ✅ plain string match |
+| R13 | BLOCKER | Infra review: the operator policy lacked `iam:ListEntitiesForPolicy`, which CloudFormation needs to **delete** the Karpenter stack's managed policies: every teardown would have failed | ✅ added; teardown actions are now simulated too |
+| R14 | MAJOR | Karpenter 1.15 creates its instance profiles under `/karpenter/<region>/<cluster>/…`, outside the policy's `spotguard_*` scope: cleanup would be denied | ✅ path added |
+| R15 | MAJOR | The IAM user cannot assign its own MFA device; `init-env-local.sh` was not executable; old static keys could silently override `credential_process` | ✅ root assigns MFA ([setup.md §2.2](setup.md)); mode 100755 + test; static-key check in the scripts |
+| R16 | MINOR | Terraform budget default/name close to the console budget, no Terraform account guard, account IDs printed by `check-leftovers.sh` and Terraform, `events:*` on every rule, role assumption possible | ✅ `enable_account_budget = false`, `spotguard-tf-*` names, `allowed_account_ids`, masked output, `rule/Karpenter-spotguard*`, `sts:AssumeRole` denied |
 
 Cleanup coverage re-verified, unchanged:
 

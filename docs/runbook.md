@@ -47,13 +47,13 @@ source ./env.sh                        # every new terminal
 cp terraform/terraform.tfvars.example terraform/terraform.tfvars   # budgets already in the console? enable_account_budget = false
 make tf-plan     # init + plan -out tfplan (review it: no budget when enable_account_budget = false)
 make tf-apply    # apply the reviewed plan
-terraform -chdir=terraform output
+terraform -chdir=terraform output | sed -E 's/[0-9]{12}/************/g'   # the ECR URL contains the account ID
 ```
 
 Checks:
 
-- **Billing → Budgets** shows `spotguard-budget` only if `enable_account_budget = true`; console budgets are
-  never duplicated or modified.
+- **Billing → Budgets** shows `spotguard-tf-account` only if `enable_account_budget = true` (default `false`);
+  console budgets are never duplicated or modified.
 - **ECR → Private repositories** shows `spotguard/spot-demo`.
 - **FIS → Experiment templates** shows the Spot interruption template.
 

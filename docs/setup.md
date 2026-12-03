@@ -129,17 +129,23 @@ credentials.
    | `AWSCloudFormationFullAccess` (AWS managed) | eksctl stacks and the Karpenter stack |
    | `SignInLocalDevelopmentAccess` (AWS managed) | `aws login` |
    | `AWSBillingReadOnlyAccess` (AWS managed) | Read budgets, credits and the plan; Cost Explorer in the console |
-   | `SpotGuardOperator` | EKS. IAM writes **only** on `eksctl-spotguard-*`, `spotguard-*`, `KarpenterNodeRole-spotguard`, `KarpenterController*-spotguard`, the `spotguard_*` instance profiles and the EKS OIDC provider. The `spotguard` SQS queue, EventBridge rules, ECR `spotguard/*`, FIS, the `spotguard-*` budgets. Read-only checks |
-   | `SpotGuardGuardrails` | **Deny**: purchases (Reserved Instances, Savings Plans, Dedicated Hosts, Capacity Blocks and Reservations), Marketplace subscriptions, plan upgrade, quota-increase requests, access keys, and every region other than `us-east-1` |
+   | `SpotGuardOperator` | EKS. IAM writes **only** on `eksctl-spotguard-*`, `spotguard-*`, `KarpenterNodeRole-spotguard`, `KarpenterController*-spotguard`, the Karpenter instance profiles (path `/karpenter/us-east-1/spotguard/`) and the EKS OIDC provider. The `spotguard` SQS queue, the `Karpenter-spotguard*` EventBridge rules, ECR `spotguard/*`, FIS, the Terraform budgets `spotguard-tf-*`. Read-only checks |
+   | `SpotGuardGuardrails` | **Deny**: purchases (Reserved Instances, Savings Plans, Dedicated Hosts, Capacity Blocks and Reservations), Marketplace subscriptions, plan upgrade, quota-increase requests, access keys, assuming roles, and every region other than `us-east-1` |
 
 4. **IAM → Users → Create user** (e.g. `rida-spotguard`): console access, custom password, group
    `spotguard-operators`. **Create no access keys.**
-5. Sign in as that user → *Security credentials* → **assign an MFA device**.
+5. Still as root: **IAM → Users → the user → Security credentials → Assign MFA device** (authenticator app).
+   The operator policies do not let the user manage MFA devices, on purpose.
 6. *(Optional)* IAM dashboard → **account alias**, for a simpler sign-in URL.
 
 > **No AdministratorAccess.** If a command fails with `AccessDenied`, the IAM simulation in
 > `make account-check` shows which permission is missing: extend `SpotGuardOperator`, do not grant more.
-> IAM names are case-sensitive, so the operator cannot touch budgets named `SpotGuard-*` (created in the console).
+> The operator can only modify budgets named `spotguard-tf-*`; the console budgets (`SpotGuard-*`) are
+> never touched by the scripts or Terraform.
+>
+> **What the scoping protects against:** mistakes and runaway tools (another region, a purchase, someone
+> else's resources). It is not a hard boundary against a stolen session: the operator may write inline
+> policies on the project's roles. The real protections are MFA, 12-hour sessions and no access keys.
 
 ### 2.3 CLI authentication (WSL)
 
@@ -180,9 +186,13 @@ make env-local                                                     # env.local.s
 cp terraform/terraform.tfvars.example terraform/terraform.tfvars   # then edit
 ```
 
-- If budgets already exist in the console, set `enable_account_budget = false` (no duplicate) and
-  `alert_emails = []`.
+- `enable_account_budget = false` is the default: keep it when budgets already exist in the console (no
+  duplicate), with `alert_emails = []`. Set it to `true` only on an account without any budget.
 - Both files are ignored by Git, like tfstate, tfplan, kubeconfig and `results/`.
+- `source ./env.sh` also exports `TF_VAR_expected_account_id`: Terraform then refuses any other account, and
+  `make tf-plan` / `make tf-apply` refuse to run without it.
+- **Coming from access keys?** Remove the `[ensah]` section from `~/.aws/credentials` (static keys override
+  `credential_process`), deactivate those keys in IAM, then `./scripts/init-env-local.sh --force`.
 
 ### 2.5 Readiness check (read-only)
 
@@ -207,7 +217,8 @@ cp terraform/terraform.tfvars.example terraform/terraform.tfvars   # then edit
 - [ ] **Credits:** *Billing → Credits* → the credit's *Applicable products* cover EKS, EC2 (including Spot),
       VPC (public IPv4), EBS, ECR, FIS and SQS.
 - [ ] **Budgets exclude credits** (*Budgets → Edit → Advanced options → untick Credits*). A budget is an alert,
-      never a spending limit: the hard caps are the vCPU quotas and the NodePool `limits.cpu`.
+      never a spending limit: the hard caps are the vCPU quotas and the NodePool `limits.cpu`. Do not tag the
+      console budgets `project=spotguard`, or the end-of-project check (`make cleanup-all`) would list them.
 - [ ] **Cost Explorer:** open it once. The console is free; the API costs $0.01 per request and is not used.
 - [ ] After the first `make tf-apply`: *Billing → Cost allocation tags* → activate **`project`** (data appears
       about 24 h later).
@@ -220,7 +231,7 @@ cp terraform/terraform.tfvars.example terraform/terraform.tfvars   # then edit
 | Spot ≥ 5, On-Demand ≥ 5 | 4 (default) | 2 (default) | T2 replacement goes through the On-Demand fallback, then back to Spot; T5 with `inflate=1` |
 | Spot ≥ 8 | 4 (to demo the fallback) or 6 | 2 | With 6, the T2 replacement is directly Spot and T5 needs `inflate=2` |
 | On-Demand = 4 | — | 2 | OK (system 2 + fallback 2) |
-| On-Demand < 4 or Spot < 4 | — | — | **NO-GO**: request an increase to 8 in *Service Quotas* (free; the account owner's decision, made in the console) |
+| On-Demand < 4 or Spot < 4 | — | — | **NO-GO**: the account owner requests an increase to 8 in *Service Quotas*, as root (free; the IAM user is denied it on purpose) |
 
 Keep any increase modest (8–16 vCPU): the quota is the only **hard** spending cap.
 
