@@ -17,27 +17,33 @@ variable "project_tag" {
 }
 
 variable "alert_emails" {
-  description = "Addresses that receive the budget alerts: yours AND the AWS account owner's"
+  description = "Addresses that receive the budget alerts (needed only when a budget is enabled)"
   type        = list(string)
+  default     = []
 
   validation {
     condition = (
-      length(var.alert_emails) >= 2 &&
       length(var.alert_emails) <= 10 &&
       alltrue([for e in var.alert_emails : can(regex("^[^@ ]+@[^@ ]+\\.[^@ ]+$", e))])
     )
-    error_message = "Provide 2 to 10 valid e-mail addresses (at least yours and the account owner's)."
+    error_message = "Provide at most 10 valid e-mail addresses."
   }
 }
 
+variable "enable_account_budget" {
+  description = "Create the account-wide budget. Set false if you already created one in the console (no duplicates)."
+  type        = bool
+  default     = true
+}
+
 variable "monthly_budget_usd" {
-  description = "Account-wide monthly budget (USD). Agree on it with the owner: their usual spend + the project."
+  description = "Account-wide monthly budget (USD), measured on the cost BEFORE credits"
   type        = number
   default     = 20
 }
 
 variable "enable_project_budget" {
-  description = "Also create a budget filtered on the 'project' tag (the owner must activate that cost allocation tag first)"
+  description = "Also create a budget filtered on the 'project' tag (activate that cost allocation tag first)"
   type        = bool
   default     = false
 }

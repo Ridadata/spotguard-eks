@@ -2,6 +2,9 @@
 # (2-minute notice) to 1 Spot node launched by Karpenter for this cluster.
 # Start it with ./scripts/fis-interrupt.sh (AWS FIS requires the Paid plan).
 
+data "aws_caller_identity" "current" {}
+
+# Only FIS experiments of THIS account may assume the role (confused-deputy protection).
 data "aws_iam_policy_document" "fis_assume" {
   statement {
     actions = ["sts:AssumeRole"]
@@ -10,11 +13,23 @@ data "aws_iam_policy_document" "fis_assume" {
       type        = "Service"
       identifiers = ["fis.amazonaws.com"]
     }
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values   = [data.aws_caller_identity.current.account_id]
+    }
+
+    condition {
+      test     = "ArnLike"
+      variable = "aws:SourceArn"
+      values   = ["arn:aws:fis:${var.region}:${data.aws_caller_identity.current.account_id}:experiment/*"]
+    }
   }
 }
 
-# Least privilege on a shared account: the role may ONLY interrupt Spot instances that are
-# tagged as nodes of this cluster's Spot NodePool (no stop/terminate rights on anything else).
+# Least privilege: the role may ONLY interrupt Spot instances that are tagged as nodes of this
+# cluster's Spot NodePool (no stop/terminate rights on anything else).
 data "aws_iam_policy_document" "fis_spot" {
   statement {
     sid       = "InterruptOnlyThisClusterSpotNodes"

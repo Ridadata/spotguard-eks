@@ -4,8 +4,8 @@ output "ecr_repository_url" {
 }
 
 output "budget_names" {
-  description = "Budgets created for this project"
-  value       = concat([aws_budgets_budget.monthly.name], aws_budgets_budget.project[*].name)
+  description = "Budgets created by Terraform (empty when the budgets live in the console)"
+  value       = concat(aws_budgets_budget.monthly[*].name, aws_budgets_budget.project[*].name)
 }
 
 output "fis_template_id" {
