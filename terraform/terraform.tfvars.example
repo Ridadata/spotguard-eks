@@ -2,9 +2,9 @@
 region       = "us-east-1"
 cluster_name = "spotguard"
 
-# Account-wide budget (cost BEFORE credits, so it alerts even while credits pay the bill).
-# Set it to false if you already created an equivalent budget in the console: no duplicates.
-enable_account_budget = true
+# Account-wide budget "spotguard-tf-account" (cost BEFORE credits, so it alerts even while credits pay).
+# Keep false when a budget already exists in the console (no duplicates); true only if you have none.
+enable_account_budget = false
 monthly_budget_usd    = 20
 
 # Project-only budget, filtered on the "project" tag (activate that cost allocation tag first).
@@ -12,6 +12,6 @@ enable_project_budget = false
 project_budget_usd    = 10
 
 # Budget alert recipients: at least one address when a budget above is enabled, else [].
-alert_emails = ["your.address@example.com"]
+alert_emails = [] # e.g. ["your.address@example.com"]
 
 enable_fis = true # false if the account has no access to AWS FIS (Free plan)

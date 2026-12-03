@@ -31,9 +31,20 @@ variable "alert_emails" {
 }
 
 variable "enable_account_budget" {
-  description = "Create the account-wide budget. Set false if you already created one in the console (no duplicates)."
+  description = "Create the account-wide budget 'spotguard-tf-account'. Leave false when a budget already exists in the console (no duplicates)."
   type        = bool
-  default     = true
+  default     = false
+}
+
+variable "expected_account_id" {
+  description = "Account guard: Terraform refuses any other account. Set by env.sh (TF_VAR_expected_account_id = EXPECTED_ACCOUNT_ID)."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = var.expected_account_id == "" || can(regex("^[0-9]{12}$", var.expected_account_id))
+    error_message = "expected_account_id must be empty or a 12-digit AWS account ID."
+  }
 }
 
 variable "monthly_budget_usd" {

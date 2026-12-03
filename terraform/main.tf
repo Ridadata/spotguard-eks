@@ -35,7 +35,7 @@ resource "aws_ecr_lifecycle_policy" "app" {
 # Disable it (enable_account_budget = false) when an equivalent budget already exists in the console.
 resource "aws_budgets_budget" "monthly" {
   count        = var.enable_account_budget ? 1 : 0
-  name         = "${var.cluster_name}-budget"
+  name         = "${var.cluster_name}-tf-account" # never the same name as a console budget
   budget_type  = "COST"
   limit_amount = tostring(var.monthly_budget_usd)
   limit_unit   = "USD"
@@ -84,7 +84,7 @@ resource "aws_budgets_budget" "monthly" {
 # Requires the "project" cost allocation tag to be activated (Billing > Cost allocation tags).
 resource "aws_budgets_budget" "project" {
   count        = var.enable_project_budget ? 1 : 0
-  name         = "${var.cluster_name}-project-budget"
+  name         = "${var.cluster_name}-tf-project"
   budget_type  = "COST"
   limit_amount = tostring(var.project_budget_usd)
   limit_unit   = "USD"
