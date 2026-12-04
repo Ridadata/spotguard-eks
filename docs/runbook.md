@@ -12,6 +12,7 @@ All commands run **from the repository root**, in a Bash terminal (WSL2, Linux o
 **Session START (go / no-go, ≤ 10 min)**
 
 - [ ] `git pull` on `main`; CI is green.
+- [ ] `aws login --profile ensah-login --remote` (the session lasts 12 h; see [setup.md §2.3](setup.md)).
 - [ ] `source ./env.sh` passes: profile `ensah`, expected account, not root.
 - [ ] `make leftovers` exits 0: nothing left from the previous session.
 - [ ] Docker Desktop is running (sessions that build the image).
@@ -26,30 +27,33 @@ All commands run **from the repository root**, in a Bash terminal (WSL2, Linux o
       `make leftovers` again. Never end a session on ❌.
 - [ ] Screenshot of the result and of the empty EC2/EKS consoles.
 - [ ] Journal: end time, duration, estimated cost (duration × ~$0.28/h + ~$0.15 create/delete overhead), issues.
-- [ ] Commit and push branch work (never `results/` or anything with account IDs). Tell the account owner the cleanup is verified.
+- [ ] Commit and push branch work (never `results/` or anything with account IDs).
+- [ ] End of the day: `aws logout --profile ensah-login`.
 
 ## Phase 0 — Variables and identity
 
 ```bash
-cp env.local.sh.example env.local.sh   # once; set EXPECTED_ACCOUNT_ID
+make account-check                     # once, before anything else: read-only readiness check
+make env-local                         # once: env.local.sh with EXPECTED_ACCOUNT_ID from STS
 source ./env.sh                        # every new terminal
 ```
 
 `env.sh` prints the profile, a masked account ID, the Region, the versions and the pinned AMI alias
 (e.g. `al2023@v20261120`). It **fails** on missing credentials, root credentials or the wrong account.
 
-## Phase 1 — Terraform: ECR, budgets, FIS template (once per project)
+## Phase 1 — Terraform: ECR, FIS template, optional budgets (once per project)
 
 ```bash
-cp terraform/terraform.tfvars.example terraform/terraform.tfvars   # set alert_emails (you + owner)
-make tf-plan     # init + plan -out tfplan (review it)
+cp terraform/terraform.tfvars.example terraform/terraform.tfvars   # budgets already in the console? enable_account_budget = false
+make tf-plan     # init + plan -out tfplan (review it: no budget when enable_account_budget = false)
 make tf-apply    # apply the reviewed plan
-terraform -chdir=terraform output
+terraform -chdir=terraform output | sed -E 's/[0-9]{12}/************/g'   # the ECR URL contains the account ID
 ```
 
 Checks:
 
-- **Billing → Budgets** shows `spotguard-budget`.
+- **Billing → Budgets** shows `spotguard-tf-account` only if `enable_account_budget = true` (default `false`);
+  console budgets are never duplicated or modified.
 - **ECR → Private repositories** shows `spotguard/spot-demo`.
 - **FIS → Experiment templates** shows the Spot interruption template.
 

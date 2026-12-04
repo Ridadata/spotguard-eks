@@ -13,7 +13,7 @@ C="${CLUSTER_NAME}"
 MODE="${1:-}"
 confirm "Delete cluster ${C} and all its resources${MODE:+ (${MODE}: Terraform resources too)}?"
 
-karpenter_instance_ids() {   # instances launched by Karpenter for THIS cluster only (never the owner's)
+karpenter_instance_ids() {   # instances launched by Karpenter for THIS cluster only (never anything else in the account)
   aws ec2 describe-instances \
     --filters "Name=tag-key,Values=karpenter.sh/nodepool" "Name=tag:kubernetes.io/cluster/${C},Values=owned" \
               "Name=instance-state-name,Values=pending,running,stopping,stopped" \
@@ -29,7 +29,7 @@ terminate_leftover_instances() {
     && aws ec2 wait instance-terminated --instance-ids ${ids}
 }
 
-if kubectl config current-context 2>/dev/null | grep -q "${C}" && kubectl get --raw=/readyz >/dev/null 2>&1; then
+if [[ "$(kubectl config current-context 2>/dev/null)" == *"${C}"* ]] && kubectl get --raw=/readyz >/dev/null 2>&1; then
   echo "1) Application, PDB and any LoadBalancer Service"
   kubectl delete namespace demo --ignore-not-found --timeout=5m
   kubectl get svc -A -o jsonpath='{range .items[?(@.spec.type=="LoadBalancer")]}{.metadata.namespace}{" "}{.metadata.name}{"\n"}{end}' \
@@ -86,8 +86,8 @@ if [ "${MODE}" = "--all" ]; then
   else
     echo "!! no local Terraform state: deleting with the AWS CLI"
     aws ecr delete-repository --repository-name "${C}/spot-demo" --force >/dev/null 2>&1 || true
-    aws budgets delete-budget --account-id "${AWS_ACCOUNT_ID}" --budget-name "${C}-budget" 2>/dev/null || true
-    aws budgets delete-budget --account-id "${AWS_ACCOUNT_ID}" --budget-name "${C}-project-budget" 2>/dev/null || true
+    aws budgets delete-budget --account-id "${AWS_ACCOUNT_ID}" --budget-name "${C}-tf-account" 2>/dev/null || true
+    aws budgets delete-budget --account-id "${AWS_ACCOUNT_ID}" --budget-name "${C}-tf-project" 2>/dev/null || true
     for t in $(aws fis list-experiment-templates \
                  --query "experimentTemplates[?tags.Name=='${C}-spot-interruption'].id" --output text); do
       aws fis delete-experiment-template --id "${t}" >/dev/null && echo "   deleted FIS template: ${t}"

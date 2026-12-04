@@ -2,6 +2,12 @@
 
 ## 1. Overview
 
+![SpotGuard AWS architecture](images/spotguard-architecture.png)
+
+The figure is the presentation view. The Mermaid diagram below is the exact flow: the Karpenter
+CloudFormation stack (IAM roles, SQS, EventBridge) is deployed by `make cluster`, not by Terraform, and
+interruption notices go EC2 → EventBridge → SQS → the Karpenter controller on the system node.
+
 ```mermaid
 flowchart TB
   dev["Workstation (WSL2, Linux or macOS)<br/>AWS CLI · eksctl · kubectl · Helm · Terraform · Docker"]

@@ -1,0 +1,52 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "NoPurchasesPlanChangesOrLongTermKeys",
+      "Effect": "Deny",
+      "Action": [
+        "ec2:Purchase*",
+        "ec2:AcceptReservedInstancesExchangeQuote",
+        "ec2:AllocateHosts",
+        "ec2:CreateCapacityReservation*",
+        "savingsplans:CreateSavingsPlan",
+        "aws-marketplace:Subscribe",
+        "freetier:Upgrade*",
+        "servicequotas:RequestServiceQuotaIncrease",
+        "iam:CreateAccessKey"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "NoRoleAssumption",
+      "Effect": "Deny",
+      "Action": "sts:AssumeRole",
+      "Resource": "*"
+    },
+    {
+      "Sid": "OnlyUsEast1",
+      "Effect": "Deny",
+      "Action": [
+        "ec2:*",
+        "eks:*",
+        "cloudformation:*",
+        "sqs:*",
+        "events:*",
+        "ecr:*",
+        "fis:*",
+        "autoscaling:*",
+        "elasticloadbalancing:*",
+        "ssm:*",
+        "kms:*",
+        "logs:*",
+        "cloudwatch:*"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringNotEquals": {
+          "aws:RequestedRegion": "us-east-1"
+        }
+      }
+    }
+  ]
+}

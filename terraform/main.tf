@@ -1,6 +1,6 @@
 # Project "foundation" resources, independent from the cluster life cycle (they survive each session):
 #   - an ECR repository for the application image
-#   - AWS budgets with e-mail alerts (financial safety net for the account owner)
+#   - optional AWS budgets with e-mail alerts (skip them if budgets already exist in the console)
 
 resource "aws_ecr_repository" "app" {
   name                 = "${var.cluster_name}/spot-demo"
@@ -32,8 +32,10 @@ resource "aws_ecr_lifecycle_policy" "app" {
 }
 
 # Account-wide budget: catches EVERY cost, including untaggable ones (public IPv4, data transfer).
+# Disable it (enable_account_budget = false) when an equivalent budget already exists in the console.
 resource "aws_budgets_budget" "monthly" {
-  name         = "${var.cluster_name}-budget"
+  count        = var.enable_account_budget ? 1 : 0
+  name         = "${var.cluster_name}-tf-account" # never the same name as a console budget
   budget_type  = "COST"
   limit_amount = tostring(var.monthly_budget_usd)
   limit_unit   = "USD"
@@ -69,13 +71,20 @@ resource "aws_budgets_budget" "monthly" {
     notification_type          = "FORECASTED"
     subscriber_email_addresses = var.alert_emails
   }
+
+  lifecycle {
+    precondition {
+      condition     = length(var.alert_emails) > 0
+      error_message = "alert_emails must list at least one address when enable_account_budget = true."
+    }
+  }
 }
 
-# Optional project-only budget: isolates this project's spend from the owner's other workloads.
+# Optional project-only budget: isolates this project's spend from any other workload of the account.
 # Requires the "project" cost allocation tag to be activated (Billing > Cost allocation tags).
 resource "aws_budgets_budget" "project" {
   count        = var.enable_project_budget ? 1 : 0
-  name         = "${var.cluster_name}-project-budget"
+  name         = "${var.cluster_name}-tf-project"
   budget_type  = "COST"
   limit_amount = tostring(var.project_budget_usd)
   limit_unit   = "USD"
@@ -105,5 +114,12 @@ resource "aws_budgets_budget" "project" {
     threshold_type             = "PERCENTAGE"
     notification_type          = "FORECASTED"
     subscriber_email_addresses = var.alert_emails
+  }
+
+  lifecycle {
+    precondition {
+      condition     = length(var.alert_emails) > 0
+      error_message = "alert_emails must list at least one address when enable_project_budget = true."
+    }
   }
 }

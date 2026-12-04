@@ -142,7 +142,7 @@ screenshots, big numbers, no walls of code (10 lines max). Consistent colour cod
 | 10 | Test results | T1–T5 table (delays, availability), Grafana panel during T2 | table + chart | Amine | 1:30 |
 | 11 | Cost analysis | Spot vs On-Demand chart, live hourly cost, 10-node projection | chart + 3 key figures | Amine | 1:20 |
 | 12 | Demo (optional) | 60–90 s clip of T2, sped up | video | Amine | 1:30 |
-| 13 | Difficulties and solutions | Real issues from the journal (quotas, no NAT, arm64 image, budget alerts with credits, shared account safety) | 2-column table | both | 0:50 |
+| 13 | Difficulties and solutions | Real issues from the journal (quotas, no NAT, arm64 image, budget alerts with credits, aws login with Go-SDK tools, personal account safety) | 2-column table | both | 0:50 |
 | 14 | Conclusion and perspectives | Quantified results, limits, 3 perspectives | — | Rida | 0:50 |
 | 15 | Thank you, questions | GitHub and video links | QR codes | — | — |
 
@@ -208,7 +208,7 @@ moment is the interruption, with the probe staying at 100 %.
 | Step | Content | AWS? |
 |---|---|---|
 | P0 | Tools in WSL, profile `ensah`, read-only `00-check-account.sh`, quotas, `make check` green | read-only |
-| S1 | `make tf-plan` + `make tf-apply` (ECR, budgets, FIS); owner activates the `project` tag | yes, no cluster |
+| S1 | `make tf-plan` + `make tf-apply` (ECR, FIS template; budgets stay in the console); activate the `project` tag (root) | yes, no cluster |
 | S2 | Phases 2–5 + T1, screenshots, tag `v0.1.0`, cleanup | yes (~3 h) |
 | S3 | T2 ×3, T4, T5, Grafana captures, cleanup | yes (~3 h) |
 | S4 | T3 (FIS), T6, `make costs`, eks-node-viewer, cleanup | yes (~3 h) |
@@ -275,9 +275,11 @@ moment is the interruption, with the probe staying at 100 %.
     - Several NodePools per workload type.
 18. **Why is the system node On-Demand?** It hosts what handles and measures interruptions (Karpenter,
     Prometheus, the probe); those components must not be interrupted themselves.
-19. **How did you protect someone else's AWS account?**
+19. **How did you keep a personal AWS account safe and the bill at zero?**
+    - Temporary credentials only (`aws login`, MFA), an IAM user scoped to the project's names, explicit
+      denies on purchases and on every region but `us-east-1`; no access keys exist.
     - Identity guards: profile, account ID, never root, kubectl context.
-    - Budgets alerting both of you and the owner.
+    - Budgets measured before credits, so they alert while the credits pay.
     - NodePool limits under the quotas.
     - Tags on every resource.
     - A cleanup verified by a read-only leftover check after every session.
@@ -288,7 +290,7 @@ moment is the interruption, with the probe staying at 100 %.
 
 - [ ] Clean GitHub repository: README, no secret, CI green, commits and reviews from both members
 - [ ] Tests T1–T5 done; [RESULTS.md](RESULTS.md) filled; logs in `results/` (not in Git, copied into the report)
-- [ ] `make cleanup-all` run, `./scripts/check-leftovers.sh --all` green, consoles checked empty, budgets deleted or kept with the owner's agreement
+- [ ] `make cleanup-all` run, `./scripts/check-leftovers.sh --all` green, consoles checked empty, console budgets kept (alerts after the project), Terraform budgets destroyed
 
 **Report**
 

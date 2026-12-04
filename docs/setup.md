@@ -2,18 +2,21 @@
 
 ## 1. Workstation (Windows 11 + WSL2 Ubuntu 24.04)
 
-Run **everything in WSL Ubuntu**:
+Run the **AWS tooling in WSL Ubuntu**:
 
-- Clone the repository inside the Linux file system (`~/code/spotguard-eks`), not under `/mnt/c`.
-  It is faster and keeps the scripts' executable bits.
-- Edit with VS Code "Remote - WSL".
+- Either clone the repository inside the Linux file system (`~/code/spotguard-eks`): faster, and the
+  scripts keep their executable bits.
+- Or keep a single working copy on Windows and use it from WSL (`cd /mnt/c/Users/<you>/…/spot-k8s-ensah`).
+  The repository enforces LF line endings, so the scripts run unchanged. Then run **git from Windows only**
+  (Git Bash, VS Code), so the two git installations never share one index.
+- Edit with VS Code ("Remote - WSL" for the first option).
 - On macOS or Linux, the same commands apply (Homebrew equivalents on macOS).
 
 ### Required tools
 
 | Tool | Version | Check |
 |---|---|---|
-| AWS CLI v2 | ≥ 2.36 | `aws --version` |
+| AWS CLI v2 | ≥ 2.32 (needed by `aws login`) | `aws --version` |
 | eksctl | ≥ 0.230 (tested 0.232.0) | `eksctl version` |
 | kubectl | 1.35–1.37 (cluster ± 1 minor) | `kubectl version --client` |
 | Helm | ≥ 3.8 (OCI support) or 4.x | `helm version` |
@@ -31,7 +34,7 @@ Run **everything in WSL Ubuntu**:
 sudo apt-get update && sudo apt-get install -y unzip jq gettext-base git curl ca-certificates gnupg \
   lsb-release tmux make python3-venv shellcheck yamllint
 
-# AWS CLI v2
+# AWS CLI v2 (latest; aws login needs >= 2.32)
 curl -sSLo /tmp/awscliv2.zip https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip \
   && unzip -qo /tmp/awscliv2.zip -d /tmp && sudo /tmp/aws/install --update && aws --version
 
@@ -73,7 +76,7 @@ curl -sSLo /tmp/eks-node-viewer https://github.com/awslabs/eks-node-viewer/relea
 Docker Desktop → *Settings → Resources → WSL integration* → enable **Ubuntu**, then start Docker Desktop.
 `docker version` in WSL must show a *Server* section.
 
-### Git in WSL
+### Git in WSL (only if you cloned inside WSL)
 
 ```bash
 git config --global user.name  "Your Name"
@@ -89,36 +92,137 @@ make check
 
 ## 2. AWS account readiness
 
-The account belongs to a **friend who pays the bill**. Rules:
+The project runs on **Rida's personal AWS account**: Free Tier credits pay first, then his own card. The
+rules do not change: every billable or destructive command is approved before it runs, and every session
+ends with a verified cleanup.
 
-- Use your **own IAM user** (never root).
-- Every resource-changing command is approved before it runs.
-- Every session ends with a verified cleanup.
+### 2.1 Account type: standalone account on the Paid plan
 
-### Checklist
+AWS has two sign-up paths, and only one works for this project:
 
-- [ ] **Profile:** `aws configure --profile ensah` (region `us-east-1`, output `json`) with **your IAM user's**
-      access keys. `AWS_PROFILE=ensah aws sts get-caller-identity` must show `arn:aws:iam::<owner-account>:user/<you>`.
-- [ ] **MFA:** if a policy enforces MFA on API calls, get session credentials first
-      (`aws sts get-session-token --serial-number <mfa-arn> --token-code <code>`), or use a profile with `mfa_serial`.
-      Terraform cannot prompt for MFA: run `eval "$(aws configure export-credentials --profile ensah --format env)"` before it.
-- [ ] **Day-1 check (read-only):** `export AWS_PROFILE=ensah && ./scripts/00-check-account.sh`.
-      It prints the identity, the vCPU quotas, a Spot dry run, name collisions, VPC capacity, the Spot
-      service-linked role and billing access.
-- [ ] **Account guard:** `cp env.local.sh.example env.local.sh`, then set `EXPECTED_ACCOUNT_ID`, after
-      confirming with the owner that the ID is theirs. From then on, `source ./env.sh` refuses any other account.
-- [ ] **Quotas:** On-Demand standard (`L-1216C47A`) ≥ 4 and Spot standard (`L-34B43A08`) ≥ 4 for the default
-      design. Request an increase only if needed: it is a write action, so get the owner's OK first.
-      Keep it modest (8–16): the quota is the only hard spending cap.
-- [ ] **Spot allowed:** the dry run prints `OK`. A *service control policy* error means a Free-plan account:
-      the owner must switch to the Paid plan.
-- [ ] **Billing access:** the owner (root) enables *IAM user and role access to Billing information*. This is
-      needed for the Terraform budgets and the Cost Explorer captures.
-- [ ] **Cost Explorer** enabled by the owner. After the first `terraform apply`, the owner also activates the
-      **`project` cost allocation tag**; data appears about 24 h later.
-- [ ] **Budget e-mails:** in `terraform/terraform.tfvars`, `alert_emails` lists **you and the owner**, and the
-      account-wide `monthly_budget_usd` is agreed with the owner.
-- [ ] *(Optional, owner)* Cost Anomaly Detection (free). Plan to deactivate your access keys at the end of the project.
+| Sign-up path | Spot and `CreateFleet` (Karpenter) | AWS FIS | Verdict |
+|---|---|---|---|
+| **Sign up for AWS (advanced)**: standalone account | ✅ on the Paid plan | ✅ on the Paid plan | **Use it** |
+| "New AWS experience" (Builder ID, projects) | ❌ its managed SCPs deny `ec2:CreateFleet`, `ec2:RequestSpotInstances` and Spot `RunInstances` on **both** the Free and the Paid plan | — | Blocked |
+
+- **Free plan:** no AWS FIS; some services and instance types are restricted; the account closes after
+  6 months or when the credits run out. Upgrade to the **Paid plan** before the first session. The upgrade
+  is irreversible, and the remaining credits keep applying to the bills.
+- A new-experience account can only be fixed by *activating advanced features* (irreversible, it removes the
+  spend limit) and then editing its SCPs, or by creating a standalone account.
+- `make account-check` verifies both points: plan `PAID`, and "standalone account: no AWS Organizations".
+
+### 2.2 Operator identity: an IAM user, `aws login`, no access keys
+
+Done once, in the console, **by the account owner** (root, with MFA). An AI agent never handles root
+credentials.
+
+1. *Account* → **IAM user and role access to Billing information** → *Activate IAM access*.
+2. **IAM → Policies → Create policy → JSON**:
+   - paste [`iam/spotguard-operator-policy.json`](../iam/spotguard-operator-policy.json), name it `SpotGuardOperator`;
+   - paste [`iam/spotguard-guardrails-policy.json`](../iam/spotguard-guardrails-policy.json), name it `SpotGuardGuardrails`.
+3. **IAM → User groups → Create group** `spotguard-operators` with these six policies:
+
+   | Policy | Why |
+   |---|---|
+   | `AmazonEC2FullAccess` (AWS managed) | eksctl's documented minimum: VPC, launch templates, Auto Scaling, Spot service-linked role |
+   | `AWSCloudFormationFullAccess` (AWS managed) | eksctl stacks and the Karpenter stack |
+   | `SignInLocalDevelopmentAccess` (AWS managed) | `aws login` |
+   | `AWSBillingReadOnlyAccess` (AWS managed) | Read budgets, credits and the plan; Cost Explorer in the console |
+   | `SpotGuardOperator` | EKS. IAM writes **only** on `eksctl-spotguard-*`, `spotguard-*`, `KarpenterNodeRole-spotguard`, `KarpenterController*-spotguard`, the Karpenter instance profiles (path `/karpenter/us-east-1/spotguard/`) and the EKS OIDC provider. The `spotguard` SQS queue, the `Karpenter-spotguard*` EventBridge rules, ECR `spotguard/*`, FIS, the Terraform budgets `spotguard-tf-*`. Read-only checks |
+   | `SpotGuardGuardrails` | **Deny**: purchases (Reserved Instances, Savings Plans, Dedicated Hosts, Capacity Blocks and Reservations), Marketplace subscriptions, plan upgrade, quota-increase requests, access keys, assuming roles, and every region other than `us-east-1` |
+
+4. **IAM → Users → Create user** (e.g. `rida-spotguard`): console access, custom password, group
+   `spotguard-operators`. **Create no access keys.**
+5. Still as root: **IAM → Users → the user → Security credentials → Assign MFA device** (authenticator app).
+   The operator policies do not let the user manage MFA devices, on purpose.
+6. *(Optional)* IAM dashboard → **account alias**, for a simpler sign-in URL.
+
+> **No AdministratorAccess.** If a command fails with `AccessDenied`, the IAM simulation in
+> `make account-check` shows which permission is missing: extend `SpotGuardOperator`, do not grant more.
+> The operator can only modify budgets named `spotguard-tf-*`; the console budgets (`SpotGuard-*`) are
+> never touched by the scripts or Terraform.
+>
+> **What the scoping protects against:** mistakes and runaway tools (another region, a purchase, someone
+> else's resources). It is not a hard boundary against a stolen session: the operator may write inline
+> policies on the project's roles. The real protections are MFA, 12-hour sessions and no access keys.
+
+### 2.3 CLI authentication (WSL)
+
+`aws login` turns a console sign-in into temporary credentials: refreshed every 15 minutes, for a session of
+up to 12 hours (AWS CLI ≥ 2.32). The **Go SDK v2 does not support it**, and Terraform's AWS provider and
+eksctl are built on that SDK. So every tool uses a second profile that reads the login session through
+`credential_process`:
+
+```bash
+aws login --profile ensah-login --remote    # region us-east-1; open the URL in the Windows browser, sign in (MFA), paste the code
+aws configure set credential_process "aws configure export-credentials --profile ensah-login --format process" --profile ensah
+aws configure set region us-east-1 --profile ensah
+AWS_PROFILE=ensah aws sts get-caller-identity --query Arn --output text    # ends with :user/<your IAM user>, never :root
+```
+
+Resulting `~/.aws/config`:
+
+```ini
+[profile ensah-login]
+login_session = arn:aws:iam::<account>:user/<iam-user>
+region = us-east-1
+
+[profile ensah]
+credential_process = aws configure export-credentials --profile ensah-login --format process
+region = us-east-1
+```
+
+- `env.sh` exports `AWS_PROFILE=ensah`: the scripts, Terraform, eksctl, kubectl (`aws eks get-token`), Helm
+  and boto3 all use it.
+- WSL has no browser, hence `--remote`. After 12 hours, run `aws login --profile ensah-login --remote` again.
+  End the day with `aws logout --profile ensah-login`.
+- The cached tokens live in `~/.aws/login/cache`, outside the repository. Never copy, print or export them.
+
+### 2.4 Local configuration
+
+```bash
+make env-local                                                     # env.local.sh from STS; the account ID is never printed
+cp terraform/terraform.tfvars.example terraform/terraform.tfvars   # then edit
+```
+
+- `enable_account_budget = false` is the default: keep it when budgets already exist in the console (no
+  duplicate), with `alert_emails = []`. Set it to `true` only on an account without any budget.
+- Both files are ignored by Git, like tfstate, tfplan, kubeconfig and `results/`.
+- `source ./env.sh` also exports `TF_VAR_expected_account_id`: Terraform then refuses any other account, and
+  `make tf-plan` / `make tf-apply` refuse to run without it.
+- **Coming from access keys?** Remove the `[ensah]` section from `~/.aws/credentials` (static keys override
+  `credential_process`), deactivate those keys in IAM, then `./scripts/init-env-local.sh --force`.
+
+### 2.5 Readiness check (read-only)
+
+`make account-check` works before `env.local.sh` exists. It creates nothing, prints one line per check
+(PASS, FAIL, BLOCKED or INFO), and exits non-zero on FAIL or BLOCKED:
+
+- identity (IAM user, never root, expected account), Region and Availability Zones;
+- **plan** (`freetier get-account-plan-state` = `PAID`) and remaining credits;
+- **Organizations and SCPs** (a standalone account is expected);
+- vCPU quotas: On-Demand standard (`L-1216C47A`) ≥ 4 and Spot standard (`L-34B43A08`) ≥ 4;
+- **dry runs**: Spot `RunInstances` (`c6i.large`), On-Demand `RunInstances` (`t3.large`), and **`CreateFleet`**,
+  the call Karpenter makes;
+- **IAM simulation** of the actions the project needs, on the project resource names;
+- instance types per Availability Zone, and the **Spot placement score** (INFO only: no check can guarantee
+  Spot capacity);
+- EKS 1.36 in standard support (extended support costs $0.60/h) and its add-ons; the FIS Spot interruption action;
+- name collisions, free VPC slots, the Spot service-linked role;
+- **budgets**: at least one must exclude credits, otherwise it stays at $0 while credits pay and never alerts.
+
+### 2.6 Billing settings
+
+- [ ] **Credits:** *Billing → Credits* → the credit's *Applicable products* cover EKS, EC2 (including Spot),
+      VPC (public IPv4), EBS, ECR, FIS and SQS.
+- [ ] **Budgets exclude credits** (*Budgets → Edit → Advanced options → untick Credits*). A budget is an alert,
+      never a spending limit: the hard caps are the vCPU quotas and the NodePool `limits.cpu`. Do not tag the
+      console budgets `project=spotguard`, or the end-of-project check (`make cleanup-all`) would list them.
+- [ ] **Cost Explorer:** open it once. The console is free; the API costs $0.01 per request and is not used.
+- [ ] After the first `make tf-apply`: *Billing → Cost allocation tags* → activate **`project`** (data appears
+      about 24 h later).
+- [ ] *(Optional)* Cost Anomaly Detection (free).
 
 ### NodePool limits vs the real quotas
 
@@ -127,12 +231,15 @@ The account belongs to a **friend who pays the bill**. Rules:
 | Spot ≥ 5, On-Demand ≥ 5 | 4 (default) | 2 (default) | T2 replacement goes through the On-Demand fallback, then back to Spot; T5 with `inflate=1` |
 | Spot ≥ 8 | 4 (to demo the fallback) or 6 | 2 | With 6, the T2 replacement is directly Spot and T5 needs `inflate=2` |
 | On-Demand = 4 | — | 2 | OK (system 2 + fallback 2) |
-| On-Demand < 4 or Spot < 4 | — | — | **NO-GO**: ask the owner to request an increase to 8 |
+| On-Demand < 4 or Spot < 4 | — | — | **NO-GO**: the account owner requests an increase to 8 in *Service Quotas*, as root (free; the IAM user is denied it on purpose) |
+
+Keep any increase modest (8–16 vCPU): the quota is the only **hard** spending cap.
 
 ## 3. Team access to the cluster
 
-eksctl makes the cluster creator a cluster admin. To give the other member access (with their own IAM user
-in the same account), run once per cluster, after approval:
+eksctl makes the cluster creator a cluster admin. For the other member, the account owner creates a second
+IAM user in the `spotguard-operators` group (own `aws login` profile, selected with `AWS_PROFILE` in that
+member's `env.local.sh`). Then, once per cluster and after approval:
 
 ```bash
 aws eks create-access-entry --cluster-name "$CLUSTER_NAME" --principal-arn arn:aws:iam::<ACCOUNT>:user/<partner>

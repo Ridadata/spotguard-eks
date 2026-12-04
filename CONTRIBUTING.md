@@ -32,8 +32,11 @@ Once Pro is active, protect `main` (PR + 1 approval + required check `verifier` 
 
 ## Rules that matter for this project
 
-- **AWS account owned by a friend.** Never run a command that creates, changes or deletes AWS resources
-  without an explicit agreement. End every session with `make cleanup` showing "nothing left ✅".
+- **Personal AWS account with credits** (Rida's): every billable or destructive command is approved before it
+  runs, and every session ends with `make cleanup` showing "nothing left ✅". Sign in with `aws login`; never
+  create access keys ([docs/setup.md](docs/setup.md)).
+- **IAM:** a new AWS action or resource name must be added to `iam/spotguard-operator-policy.json`, or the
+  operator user gets `AccessDenied` in the middle of a session.
 - **No secrets in Git:** no keys, `env.local.sh`, `terraform.tfvars`, tfstate/tfplan, kubeconfig, or
   `results/` logs. CI runs gitleaks.
 - **Tags:** every new billable AWS resource carries `project=spotguard`, and the cleanup and leftover

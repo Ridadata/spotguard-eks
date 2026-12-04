@@ -3,7 +3,7 @@
 # Run it at the START and at the END of every session:
 #   ./scripts/check-leftovers.sh         start/end of a session (ECR, budget and FIS template are tolerated)
 #   ./scripts/check-leftovers.sh --all   end of the project (nothing at all may remain)
-# Filters on this project's names and tags only: the account owner's own resources are never counted.
+# Filters on this project's names and tags only: other resources of the account are never counted.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 # shellcheck source=scripts/lib/common.sh
@@ -16,7 +16,8 @@ ACTIVE="Name=instance-state-name,Values=pending,running,stopping,stopped"
 check() {  # check "label" command... : prints what remains and counts it
   local label="$1" out
   shift
-  out="$("$@" 2>/dev/null | tr '\t' ' ' | grep -vE '^\s*(None)?\s*$')"
+  # 12-digit account IDs (queue URLs, ARNs) are masked: this output ends up in screenshots
+  out="$("$@" 2>/dev/null | tr '\t' ' ' | grep -vE '^\s*(None)?\s*$' | sed -E 's/[0-9]{12}/************/g')"
   if [ -n "${out}" ]; then
     echo "!! ${label}"
     while IFS= read -r line; do printf '     %s\n' "${line}"; done <<<"${out}"
@@ -42,7 +43,8 @@ check "Instance profiles of node role"  aws iam list-instance-profiles-for-role 
 check "Running FIS experiments"         aws fis list-experiments --query "experiments[?state.status=='running' || state.status=='initiating'].id" --output text
 if [ "${1:-}" = "--all" ]; then
   check "ECR repository"                aws ecr describe-repositories --repository-names "${C}/spot-demo" --query 'repositories[].repositoryName' --output text
-  check "Budget"                        aws budgets describe-budget --account-id "${AWS_ACCOUNT_ID}" --budget-name "${C}-budget" --query 'Budget.BudgetName' --output text
+  # Only the Terraform budgets (spotguard-tf-*): console budgets are kept on purpose
+  check "Terraform budgets"             aws budgets describe-budgets --account-id "${AWS_ACCOUNT_ID}" --query "Budgets[?starts_with(BudgetName,'${C}-tf-')].BudgetName" --output text
   check "Anything tagged project (tagging API, may lag a few minutes)" aws resourcegroupstaggingapi get-resources --tag-filters "Key=project,Values=${PROJECT_TAG:-spotguard}" --query 'ResourceTagMappingList[].ResourceARN' --output text
 fi
 echo "-- Info (not counted): active instances in the region, all projects of the account: $(aws ec2 describe-instances --filters "${ACTIVE}" --query 'length(Reservations[].Instances[])' --output text 2>/dev/null)"

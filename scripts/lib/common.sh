@@ -12,12 +12,12 @@ require_aws() {
   [ -n "${AWS_PROFILE:-}" ] || die "AWS_PROFILE is empty: run 'source ./env.sh'"
   local account arn
   read -r account arn < <(aws sts get-caller-identity --query '[Account,Arn]' --output text 2>/dev/null) \
-    || die "no usable AWS identity for profile ${AWS_PROFILE} (keys, MFA or expired session?)"
+    || die "no usable AWS identity for profile ${AWS_PROFILE} (session expired? run: aws login --profile ensah-login --remote)"
   case "${arn}" in
     *:root) die "root credentials are not allowed" ;;
   esac
   [ "${account}" = "${EXPECTED_ACCOUNT_ID:-}" ] \
-    || die "AWS account ${account} does not match EXPECTED_ACCOUNT_ID (see env.local.sh)"
+    || die "AWS account ****${account: -4} does not match EXPECTED_ACCOUNT_ID (run 'make env-local' once, or check AWS_PROFILE)"
 }
 
 # kubectl must target OUR EKS cluster (never docker-desktop or any other cluster).

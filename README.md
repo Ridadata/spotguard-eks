@@ -11,9 +11,13 @@
 ![Karpenter](https://img.shields.io/badge/Karpenter-1.15.3-4B32C3)
 ![Terraform](https://img.shields.io/badge/Terraform-%E2%89%A51.6-7B42BC?logo=terraform&logoColor=white)
 ![Prometheus](https://img.shields.io/badge/Prometheus%20%2B%20Grafana-kube--prometheus--stack-E6522C?logo=prometheus&logoColor=white)
+![Status](https://img.shields.io/badge/status-pre--deployment-lightgrey)
 
-ENSAH · Data Engineering · *Cloud Computing, DataOps & MLOps* (Pr. H. ROUTAIB) · 2026/2027
+ENSAH · Data Engineering · *Cloud Computing, DataOps & MLOps* (Pr. H. ROUTAIB) · 2026/2027<br/>
 **Team:** Rida ADERKANE · Mohamed Amine EL ABIDI
+
+[Overview](#overview) · [Architecture](#architecture) · [Quick start](#quick-start) · [Tests](#interruption-tests) ·
+[Cost](#cost) · [Safety](#safety-and-cost-controls) · [Docs](#documentation)
 
 </div>
 
@@ -43,32 +47,58 @@ losing requests**, and measures how much it saves.
 | Savings on application nodes vs. all On-Demand | > 50 % | `[Y] %` |
 | Resources left after cleanup | 0 | `[verified by make leftovers]` |
 
-> Placeholders are filled from the test campaign: see [docs/testing.md](docs/testing.md) and [docs/RESULTS.md](docs/RESULTS.md).
+> Placeholders are filled from the test campaign: see [docs/testing.md](docs/testing.md) and
+> [docs/RESULTS.md](docs/RESULTS.md). No value is written before it is measured.
+
+### Project status
+
+| Area | Status |
+|---|---|
+| Application, Kubernetes manifests, Karpenter NodePools, eksctl config, Terraform | ✅ done, validated in CI |
+| Safety tooling: identity guards, verified cleanup, leftover check, read-only account check | ✅ done |
+| AWS account readiness (IAM operator user, `aws login`, quotas, Spot permissions) | ⏳ in progress |
+| Test campaign T1–T6 and measurements | ⏳ next |
+| Report, slides, video | ⏳ after the tests |
 
 ---
 
 ## Architecture
 
-```mermaid
-flowchart LR
-  dev["Workstation<br/>(WSL2 / Linux / macOS)"] -->|eksctl · helm · kubectl| eks
-  dev -->|terraform| tf["ECR · Budgets · FIS template"]
-  subgraph aws["AWS account — us-east-1"]
-    eb["EventBridge<br/>Spot interruption · rebalance · state change"] --> sqs["SQS queue"]
-    subgraph eks["EKS 1.36 — public subnets, no NAT gateway"]
-      sys["System node (On-Demand t3.large)<br/>Karpenter · Prometheus · Grafana · probe"]
-      spot["NodePool spot (weight 100)<br/>c/m/r .large · limit 4 vCPU"]
-      od["NodePool on-demand (weight 10)<br/>fallback · limit 2 vCPU"]
-    end
-    sqs --> sys
-    sys -->|CreateFleet<br/>price-capacity-optimized| spot
-    sys -.->|fallback| od
-  end
-```
+<p align="center">
+  <a href="docs/images/spotguard-architecture.png">
+    <img src="docs/images/spotguard-architecture.png"
+         alt="SpotGuard AWS architecture: EKS in us-east-1 with an On-Demand system node group running Karpenter, Prometheus, Grafana and the availability probe; a Spot NodePool and an On-Demand fallback NodePool; EventBridge and SQS deliver Spot interruption notices; ECR, CloudFormation, Budgets and AWS FIS around the cluster"
+         width="100%">
+  </a>
+</p>
 
-When EC2 announces an interruption, Karpenter receives the message through SQS, cordons and drains the node
-one pod at a time (PDB), and launches a replacement **in parallel**, so the new node is ready before the old
-one is reclaimed. Details, sequence diagram and design decisions: [docs/architecture.md](docs/architecture.md).
+- **Cluster:** Amazon EKS 1.36 in `us-east-1`, in a VPC with 2 Availability Zones and public subnets only (no NAT
+  gateway, so no hourly NAT cost).
+- **System node group:** one On-Demand `t3.large`. It runs what must never be interrupted: Karpenter,
+  Prometheus, Grafana and the availability probe.
+- **Application nodes:** created on demand by Karpenter with **EC2 CreateFleet** (*price-capacity-optimized*).
+  - NodePool `spot`: weight 100, `c`/`m`/`r` `.large` types, limit 4 vCPU.
+  - NodePool `on-demand`: weight 10, limit 2 vCPU, used only when Spot capacity or the Spot limit runs out.
+- **Interruption path:** Amazon EC2 (or AWS FIS during tests) → **EventBridge** rules → **SQS** queue
+  `spotguard` → Karpenter controller.
+- **Provisioning:**
+  - Terraform creates the ECR repository and the AWS FIS experiment template (budgets are optional).
+  - `make cluster` deploys Karpenter's official CloudFormation stack (IAM roles, SQS queue, EventBridge rules),
+    then the EKS cluster with eksctl.
+
+### How a Spot interruption is handled
+
+| Time (design target) | What happens |
+|---|---|
+| **0 s** | EC2 sends the **2-minute Spot interruption warning** (in tests: AWS FIS, or a message injected into SQS) |
+| ~1 s | EventBridge forwards it to the SQS queue; Karpenter reads it |
+| a few s | Karpenter taints the node and launches a **replacement in parallel** (Spot first, On-Demand fallback) |
+| ~1 min | The replacement node is Ready; pods are drained **one at a time** (PDB `maxUnavailable: 1`) |
+| per pod | Readiness turns to 503, `preStop` waits 5 s, the Service sends traffic only to Ready pods |
+| **120 s** | EC2 reclaims the instance: no request should be lost (target ≥ 99.9 % availability) |
+
+Sequence diagram, component placement, design decisions and sizing against the quotas:
+**[docs/architecture.md](docs/architecture.md)**.
 
 ---
 
@@ -79,38 +109,18 @@ one is reclaimed. Details, sequence diagram and design decisions: [docs/architec
 | Kubernetes | Amazon EKS | 1.36 | Managed control plane |
 | Cluster lifecycle | eksctl | ≥ 0.230 | VPC, cluster, system node group, add-ons, Pod Identity |
 | Node autoscaling | Karpenter | 1.15.3 | Spot provisioning, interruption handling, consolidation |
-| Infrastructure as code | Terraform (AWS provider `~> 6.0`) | ≥ 1.6 | ECR, budgets, AWS FIS experiment template |
+| Infrastructure as code | Terraform (AWS provider `~> 6.0`) | ≥ 1.6 | ECR, AWS FIS experiment template, optional budgets |
 | Containers | Docker → Amazon ECR | — | `spot-demo` image (`linux/amd64`, non-root) |
 | Observability | kube-prometheus-stack | 94.3.0 | Prometheus, Grafana, dashboards as code |
 | Chaos engineering | AWS FIS + SQS injection | — | Real and simulated Spot interruptions |
+| Access | AWS IAM + `aws login` | AWS CLI ≥ 2.32 | Temporary credentials, scoped operator policies, guardrails |
 | CI | GitHub Actions | — | shellcheck, unit tests, kubeconform, terraform validate, gitleaks, Docker build |
 
 ---
 
-## Repository layout
+## Quick start
 
-```text
-.
-├── app/                 Demo web app (Python stdlib) + Dockerfile
-├── cluster/             eksctl cluster config (+ managed Spot node group variant)
-├── karpenter/           EC2NodeClass + Spot / On-Demand NodePools
-├── k8s/                 Namespace, RBAC, Deployment, Service, PDB, PodMonitor, probe, HPA, test workloads
-├── monitoring/          kube-prometheus-stack values + Grafana dashboard generator
-├── terraform/           ECR, budgets, least-privilege AWS FIS template
-├── scripts/             Deployment phases, chaos tests, reports, cleanup, checks (lib/ = shared guards)
-├── tests/               Unit tests (stdlib unittest)
-├── docs/                Architecture, setup, runbook, testing, costs, deliverables, audit
-├── .github/             CI workflow + pull request template
-├── .claude/             Claude Code team settings and project skills (see CLAUDE.md)
-├── Makefile             `make help` lists every task
-└── env.sh               Shared variables + AWS identity guard (`source ./env.sh`)
-```
-
----
-
-## Getting started
-
-### 1. Local checks — no AWS account needed
+### 1. Local checks: no AWS account needed
 
 ```bash
 make check        # shell syntax + shellcheck, Python syntax + unit tests, YAML, kubeconform, terraform fmt, secrets
@@ -123,21 +133,25 @@ Workstation setup (WSL2 Ubuntu, tool versions, install commands): **[docs/setup.
 ### 2. AWS session
 
 > [!WARNING]
-> The AWS account is owned by someone else. Every command that creates, changes or deletes a resource
-> must be **explicitly approved** before it runs, and **every session ends with `make cleanup`**.
-> The full stack costs about **$0.28/hour**; a forgotten cluster costs ~$200/month.
+> The project runs on a personal AWS account: Free Tier credits first, then a real card. Every command
+> that creates, changes or deletes a resource must be **explicitly approved** before it runs, and **every
+> session ends with `make cleanup`**. The full stack costs about **$0.28/hour**; a forgotten cluster costs
+> ~$200/month.
 
 ```bash
-cp env.local.sh.example env.local.sh   # once: put the owner's 12-digit account ID in it
+aws login --profile ensah-login --remote   # every 12 h: temporary credentials, no access keys (docs/setup.md)
+make account-check                     # once: read-only readiness check (plan, SCPs, quotas, CreateFleet, IAM, budgets)
+make env-local                         # once: env.local.sh from STS (the account ID is never printed)
 source ./env.sh                        # every terminal: variables + identity guard (profile, account, never root)
 make leftovers                         # read-only: nothing must be running before you start
-make tf-plan && make tf-apply          # once: ECR, budgets (alerts to you AND the owner), FIS template
+make tf-plan && make tf-apply          # once: ECR, FIS template (budgets optional: no duplicate of console budgets)
 make up                                # phases 2-5: cluster, monitoring, Karpenter, image, app (~30 min)
 make interrupt && make report SINCE=<t0 printed by the script>   # test T2
 make cleanup                           # MANDATORY: deletes everything, then verifies nothing is left
 ```
 
-Step-by-step operations, checks and screenshots to take: **[docs/runbook.md](docs/runbook.md)**.
+Account type, IAM user and authentication: **[docs/setup.md](docs/setup.md)**. Step-by-step operations,
+checks and screenshots to take: **[docs/runbook.md](docs/runbook.md)**.
 
 ---
 
@@ -166,23 +180,53 @@ Protocols, measurements and result tables: **[docs/testing.md](docs/testing.md)*
 | Public IPv4 + EBS gp3 | ≈ 0.023 |
 | **Total while running** | **≈ 0.28** |
 
-`make costs` measures live Spot and On-Demand prices and projects a 10-node cluster. Grafana shows the live
-hourly cost and savings. Method and discussion: **[docs/cost-analysis.md](docs/cost-analysis.md)**.
+- **Whole demonstration:** 3 sessions, about 10 hours of cluster time, **≈ $4 estimated** (range $3.5–6),
+  covered by the Free Tier credits. Cost Explorer gives the real figure at the end.
+- **Not created at all:** NAT gateway, load balancer, CloudWatch Logs, persistent volumes, paid FIS reports.
+- `make costs` measures live Spot and On-Demand prices and projects a 10-node cluster; Grafana shows the live
+  hourly cost and savings.
+
+Method and discussion: **[docs/cost-analysis.md](docs/cost-analysis.md)**.
 
 ---
 
 ## Safety and cost controls
 
+- **Temporary credentials only:** an IAM user signs in with `aws login` (MFA); no access keys exist. Its
+  permissions are scoped to the project's resource names, with explicit denies on purchases and on every
+  region but `us-east-1` ([iam/](iam/)).
 - **Identity guard** (`env.sh`, `scripts/lib/common.sh`): every script refuses root credentials, the wrong
-  account (`EXPECTED_ACCOUNT_ID`) and the wrong kubectl context.
+  account (`EXPECTED_ACCOUNT_ID`) and the wrong kubectl context; Terraform refuses any other account.
 - **Hard caps:** NodePool `limits.cpu` and the account's vCPU quotas bound what Karpenter can launch.
-- **Budgets:** account-wide alerts at 50 %, 80 % and forecast 100 %, sent to both of you and the account
-  owner, with credits excluded so alerts still fire. An optional project-only budget filters on the tag.
+- **Budgets:** measured **before credits**, so alerts fire even while credits pay the bill. They can live in
+  the console or come from Terraform (`enable_account_budget`), never both. A budget is an alert, not a limit.
 - **Tagging:** every taggable billable resource carries `project=spotguard` (eksctl, Karpenter,
   Terraform, the CloudFormation stack and FIS experiments).
 - **Verified teardown:** `make cleanup` deletes in dependency order, with fallbacks, and ends with
   `scripts/check-leftovers.sh`, which exits non-zero if anything remains.
 - **Least privilege:** the FIS role can only interrupt this cluster's Spot nodes; the app's RBAC is `get nodes`.
+
+---
+
+## Repository layout
+
+```text
+.
+├── app/                 Demo web app (Python stdlib) + Dockerfile
+├── cluster/             eksctl cluster config (+ managed Spot node group variant)
+├── karpenter/           EC2NodeClass + Spot / On-Demand NodePools
+├── k8s/                 Namespace, RBAC, Deployment, Service, PDB, PodMonitor, probe, HPA, test workloads
+├── monitoring/          kube-prometheus-stack values + Grafana dashboard generator
+├── terraform/           ECR, AWS FIS template, optional budgets
+├── iam/                 Operator IAM policies (scoped permissions + guardrails) for the aws-login user
+├── scripts/             Deployment phases, chaos tests, reports, cleanup, checks (lib/ = shared guards)
+├── tests/               Unit tests (stdlib unittest)
+├── docs/                Architecture, setup, runbook, testing, costs, deliverables, audit (images/ = diagrams)
+├── .github/             CI workflow + pull request template
+├── .claude/             Claude Code team settings and project skills (see CLAUDE.md)
+├── Makefile             `make help` lists every task
+└── env.sh               Shared variables + AWS identity guard (`source ./env.sh`)
+```
 
 ---
 
@@ -192,18 +236,27 @@ hourly cost and savings. Method and discussion: **[docs/cost-analysis.md](docs/c
 |---|---|
 | [docs/background.md](docs/background.md) | Spot Instances, EKS, Karpenter, comparison of approaches |
 | [docs/architecture.md](docs/architecture.md) | Diagrams, interruption sequence, design decisions, sizing vs quotas |
-| [docs/setup.md](docs/setup.md) | Workstation (WSL2) and AWS account readiness |
+| [docs/setup.md](docs/setup.md) | Workstation (WSL2), AWS account type, IAM user, `aws login`, readiness check |
 | [docs/runbook.md](docs/runbook.md) | Phases 0–9, session start/end checklists |
 | [docs/testing.md](docs/testing.md) | Test campaign T1–T6 |
 | [docs/RESULTS.md](docs/RESULTS.md) | Tables to fill during the tests |
-| [docs/cost-analysis.md](docs/cost-analysis.md) | Cost model, script, Grafana, Cost Explorer |
+| [docs/cost-analysis.md](docs/cost-analysis.md) | Cost model, demonstration estimate, script, Grafana, Cost Explorer |
 | [docs/troubleshooting.md](docs/troubleshooting.md) | Symptoms, causes, fixes |
 | [docs/deliverables.md](docs/deliverables.md) | Report outline, slides, video script, defense Q&A, final checklist |
-| [docs/AUDIT_AND_PLAN.md](docs/AUDIT_AND_PLAN.md) | Pre-AWS audit, findings and delivery plan |
+| [docs/AUDIT_AND_PLAN.md](docs/AUDIT_AND_PLAN.md) | Audits, findings, readiness gates and delivery plan |
 | [docs/JOURNAL.md](docs/JOURNAL.md) | Session log (timestamps, costs, issues) |
 | [docs/references.md](docs/references.md) | Sources |
 
 ---
+
+## Team
+
+| Member | GitHub | Main areas |
+|---|---|---|
+| Rida ADERKANE | [@Ridadata](https://github.com/Ridadata) | AWS account and IAM, safety guards, cleanup, Terraform, eksctl, Karpenter; tests T2–T4 |
+| Mohamed Amine EL ABIDI | [@mohamedamineelabidi](https://github.com/mohamedamineelabidi) | Application, Kubernetes manifests, monitoring, CI, cost analysis; tests T1, T5, T6 |
+
+Supervised by **Pr. H. ROUTAIB**, ENSAH, module *Cloud Computing, DataOps & MLOps*.
 
 ## Contributing
 
