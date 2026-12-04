@@ -40,7 +40,7 @@ curl -sSLo /tmp/awscliv2.zip https://awscli.amazonaws.com/awscli-exe-linux-x86_6
 
 # eksctl 0.232.0 (checksum verified)
 cd /tmp && curl -sSLO https://github.com/eksctl-io/eksctl/releases/download/v0.232.0/eksctl_Linux_amd64.tar.gz \
-  && curl -sSL https://github.com/eksctl-io/eksctl/releases/download/v0.232.0/eksctl_checksums.txt | grep Linux_amd64 | sha256sum -c - \
+  && curl -sSL https://github.com/eksctl-io/eksctl/releases/download/v0.232.0/eksctl_checksums.txt | grep 'eksctl_Linux_amd64.tar.gz$' | sha256sum -c - \
   && tar -xzf eksctl_Linux_amd64.tar.gz && sudo install -m 0755 eksctl /usr/local/bin/ && eksctl version
 
 # kubectl 1.36.x (checksum verified)
@@ -216,7 +216,9 @@ cp terraform/terraform.tfvars.example terraform/terraform.tfvars   # then edit
 
 - [ ] **Credits:** *Billing → Credits* → the credit's *Applicable products* cover EKS, EC2 (including Spot),
       VPC (public IPv4), EBS, ECR, FIS and SQS.
-- [ ] **Budgets exclude credits** (*Budgets → Edit → Advanced options → untick Credits*). A budget is an alert,
+- [ ] **At least one budget excludes credits**: *Budgets → Edit → Filters → Charge type → exclude **Credit***
+      (older budgets: *Advanced options → untick Credits*). Keep a zero-spend budget that **includes** credits as
+      the out-of-pocket alarm: it fires only when something is charged to the card. A budget is an alert,
       never a spending limit: the hard caps are the vCPU quotas and the NodePool `limits.cpu`. Do not tag the
       console budgets `project=spotguard`, or the end-of-project check (`make cleanup-all`) would list them.
 - [ ] **Cost Explorer:** open it once. The console is free; the API costs $0.01 per request and is not used.

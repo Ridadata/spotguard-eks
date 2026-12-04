@@ -18,7 +18,7 @@
 | Local static checks (`make check`) | ✅ shell syntax, Python syntax, 19 unit tests, YAML, terraform fmt, secret scan |
 | CI checks (shellcheck, kubeconform, gitleaks, terraform validate, Docker build) | ⏳ run on the pull request |
 | Audit findings | ✅ 3 BLOCKER and 5 MAJOR resolved in code; B1 (workstation) needs the installs in [setup.md](setup.md) |
-| AWS read-only checks (identity, quotas, Spot dry run, collisions) | ⏳ waiting for the AWS account and the `ensah` profile |
+| AWS read-only checks (identity, quotas, Spot dry run, collisions) | ✅ 2026-12-04: 71 PASS, 1 FAIL (budget credits), 0 BLOCKED — see §9 |
 | Measurements | ⏳ none yet: every value in [RESULTS.md](RESULTS.md) stays empty until measured |
 
 ## 2. Method
@@ -109,16 +109,16 @@
 
 | Gate | Where | State |
 |---|---|---|
-| Workstation tools in WSL (AWS CLI ≥ 2.32, eksctl, kubectl, Helm, Terraform, jq) + Docker WSL integration | [setup.md §1](setup.md) | ⏳ |
-| Standalone account on the Paid plan | [setup.md §2.1](setup.md) | ⏳ (Paid plan selected; to verify) |
-| IAM user `spotguard-operators` group (scoped policies + guardrails), MFA, no access keys | [setup.md §2.2](setup.md) | ⏳ |
-| Profiles `ensah-login` (`aws login`) + `ensah` (`credential_process`) | [setup.md §2.3](setup.md) | ⏳ |
-| `make env-local` + `terraform.tfvars` (`enable_account_budget = false`) | [setup.md §2.4](setup.md) | ⏳ |
-| Read-only account check (`make account-check`): plan, SCPs, quotas, Spot/On-Demand/CreateFleet dry runs, IAM simulation, EKS, FIS, budgets | [setup.md §2.5](setup.md) | ⏳ |
-| NodePool limits adapted to the real quotas | [setup.md, table](setup.md) | ⏳ |
-| Billing settings: credits' applicable products, budgets excluding credits, Cost Explorer opened | [setup.md §2.6](setup.md) | ⏳ |
+| Workstation tools in WSL (AWS CLI ≥ 2.32, eksctl, kubectl, Helm, Terraform, jq) + Docker WSL integration | [setup.md §1](setup.md) | ✅ 2026-12-04 |
+| Standalone account on the Paid plan | [setup.md §2.1](setup.md) | ✅ PAID, no AWS Organizations |
+| IAM user `spotguard-operators` group (scoped policies + guardrails), MFA, no access keys | [setup.md §2.2](setup.md) | ✅ policies match the repo (19/19 simulated behaviours); no static keys; MFA to confirm by the owner |
+| Profiles `ensah-login` (`aws login`) + `ensah` (`credential_process`) | [setup.md §2.3](setup.md) | ✅ AWS CLI, Terraform, eksctl and boto3 authenticate |
+| `make env-local` + `terraform.tfvars` (`enable_account_budget = false`) | [setup.md §2.4](setup.md) | ✅ |
+| Read-only account check (`make account-check`): plan, SCPs, quotas, Spot/On-Demand/CreateFleet dry runs, IAM simulation, EKS, FIS, budgets | [setup.md §2.5](setup.md) | ⚠️ all PASS except budgets (no budget excludes credits) |
+| NodePool limits adapted to the real quotas | [setup.md, table](setup.md) | ✅ quotas 5/5 vCPU: defaults kept (Spot 4, On-Demand 2) |
+| Billing settings: credits' applicable products, budgets excluding credits, Cost Explorer opened | [setup.md §2.6](setup.md) | ⚠️ products OK; `SpotGuard-Budget` must exclude credits |
 | `project` cost allocation tag activated (after the first `make tf-apply`) | [setup.md §2.6](setup.md) | ⏳ |
-| Account-readiness PR merged, CI green | GitHub | ⏳ |
+| Account-readiness PR merged, CI green | GitHub | ✅ PR #2 merged (`84c5851`), CI green; partner review pending |
 
 ## 5. Execution plan
 
@@ -183,7 +183,24 @@ Cleanup coverage re-verified, unchanged:
 
 No NAT gateway, load balancer, persistent volume or CloudWatch Logs group is created.
 
-### Readiness results
+### Readiness results (2026-12-04, read-only, $0)
 
-Filled after the operator profile works: PASS / FAIL / BLOCKED per check of `make account-check`,
-`make leftovers`, `make check` and `make tf-plan`, and the GO / NO-GO decision.
+| Check | Result |
+|---|---|
+| Workstation (WSL) | ✅ AWS CLI 2.43.2, eksctl 0.232.0, kubectl 1.36.7, Helm 3.22.1, Terraform 1.17.3, Docker 29.8.2 without sudo (BuildKit 0.33.1), venv boto3 1.44.18 |
+| Identity | ✅ IAM user via `aws login` + `credential_process`, never root, no static keys; Terraform, eksctl and boto3 authenticate |
+| Plan, Organizations | ✅ Paid plan (ACTIVE), standalone account (no SCP); remaining credits 120 USD |
+| vCPU quotas | ✅ On-Demand standard 5, Spot standard 5 (applied): NodePool defaults kept |
+| Dry runs | ✅ Spot `RunInstances` (c6i.large), On-Demand `RunInstances` (t3.large), **`CreateFleet` Spot: `DryRunOperation`** |
+| IAM simulation | ✅ 50/50 creation and teardown actions allowed; deployed policies match the repository (19/19 behaviours) |
+| Capacity indicators (INFO) | 6 AZs; t3.large in 5 AZs; 10/10 Spot candidates in ≥ 2 AZs; placement score 9/10 in 5 zones |
+| EKS, FIS | ✅ 1.36 standard support until 2027-08-02; `eks-pod-identity-agent` and `metrics-server` available; FIS Spot interruption action available |
+| Collisions, VPCs | ✅ none; 1 VPC of 5 |
+| Budgets | ❌ `SpotGuard-Budget` ($20, newer budget format) and `SpotGuard-Zero-Spend` ($1) both measure cost **after** credits: no usage alert while credits pay |
+| `make leftovers` | ✅ nothing left |
+| `make check` (WSL, all linters) | ✅ all PASS (shellcheck, kubeconform, gitleaks included) |
+| `make tf-plan` | ✅ 5 to add (ECR repo + lifecycle, FIS role + policy + template), 0 to change, 0 to destroy, no budget |
+| Live prices (`make costs`) | Spot `.large` $0.024–0.047/h, 57–69 % below On-Demand; running cluster ≈ $0.26/h |
+
+**Decision: NO-GO until `SpotGuard-Budget` excludes credits** (Budgets → Edit → Filters → Charge type →
+exclude *Credit*); then rerun `make account-check`. Everything else is ready.

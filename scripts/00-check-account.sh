@@ -316,24 +316,33 @@ fi
 # ------------------------------------------------------------------ 15. budgets
 section "Budgets (an alert, never a spending limit)"
 if out="$(aws budgets describe-budgets --account-id "${ACCOUNT}" \
-            --query 'Budgets[].[BudgetName,BudgetLimit.Amount,BudgetLimit.Unit,TimeUnit,CostTypes.IncludeCredit]' \
+            --query 'Budgets[].[BudgetName,BudgetLimit.Amount,BudgetLimit.Unit,TimeUnit,CostTypes.IncludeCredit,to_string(FilterExpression)]' \
             --output text 2>&1)"; then
   if [ -z "${out}" ] || [ "${out}" = "None" ]; then
     fail "no budget: create one in the console, or set enable_account_budget = true in terraform.tfvars"
   else
     excluded=0
-    while IFS=$'\t' read -r name amount unit period credit; do
+    while IFS=$'\t' read -r name amount unit period credit filter; do
       [ -n "${name}" ] || continue
+      # Newer budgets (Metrics + FilterExpression) have no CostTypes: credits are excluded only by a
+      # "Charge type" (RECORD_TYPE) filter, otherwise the cost is measured net of credits.
+      if [ "${credit}" = "None" ]; then
+        case "${filter}" in
+          *RECORD_TYPE*Credit*|*Credit*RECORD_TYPE*) [[ "${filter}" == *'"Not"'* ]] && credit="False" || credit="True" ;;
+          *RECORD_TYPE*) credit="False" ;;  # explicit list of record types, without Credit
+          *) credit="True" ;;
+        esac
+      fi
       case "${credit}" in
         False) excluded=$((excluded + 1))
                info "budget '${name}': ${amount} ${unit} ${period,,}, credits excluded: alerts on real usage" ;;
-        True)  info "budget '${name}': ${amount} ${unit} ${period,,}, credits INCLUDED: net cost stays \$0 while credits pay, so it never alerts" ;;
+        True)  info "budget '${name}': ${amount} ${unit} ${period,,}, credits INCLUDED: measures what is left to pay after credits (an out-of-pocket alarm, silent while credits cover usage)" ;;
         *)     info "budget '${name}': ${amount} ${unit} ${period,,}, credit setting unknown (check it in the console)" ;;
       esac
       [[ "${name}" == "${C}-tf-"* ]] && info "budget '${name}' comes from Terraform: keep it only if no console budget does the same job"
     done <<<"${out}"
     if [ "${excluded}" -ge 1 ]; then pass "${excluded} budget(s) measure the cost with credits excluded"
-    else fail "every budget includes credits: edit one (Budgets > Edit > Advanced options > untick Credits)"; fi
+    else fail "no budget excludes credits: edit one (Budgets > Edit > Filters > Charge type: exclude Credit; older budgets: Advanced options > untick Credits)"; fi
   fi
 else
   blocked "budgets describe-budgets: $(mask "${out}") (root: activate 'IAM user and role access to Billing information')"
