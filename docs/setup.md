@@ -40,7 +40,7 @@ curl -sSLo /tmp/awscliv2.zip https://awscli.amazonaws.com/awscli-exe-linux-x86_6
 
 # eksctl 0.232.0 (checksum verified)
 cd /tmp && curl -sSLO https://github.com/eksctl-io/eksctl/releases/download/v0.232.0/eksctl_Linux_amd64.tar.gz \
-  && curl -sSL https://github.com/eksctl-io/eksctl/releases/download/v0.232.0/eksctl_checksums.txt | grep Linux_amd64 | sha256sum -c - \
+  && curl -sSL https://github.com/eksctl-io/eksctl/releases/download/v0.232.0/eksctl_checksums.txt | grep 'eksctl_Linux_amd64.tar.gz$' | sha256sum -c - \
   && tar -xzf eksctl_Linux_amd64.tar.gz && sudo install -m 0755 eksctl /usr/local/bin/ && eksctl version
 
 # kubectl 1.36.x (checksum verified)
