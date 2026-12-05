@@ -1,0 +1,22 @@
+11:51:32 spot-hbklr                                 0s
+11:51:32 spot-gc78x                                 0s
+11:51:32 spot-hbklr                                 0s
+11:51:32 spot-gc78x                           Unknown   0s
+11:51:32 spot-hbklr                           Unknown   0s
+11:51:32 spot-gc78x                           Unknown   0s
+11:51:36 spot-hbklr   c5a.large   spot   us-east-1f         Unknown   4s
+11:51:36 spot-hbklr   c5a.large   spot   us-east-1f         Unknown   4s
+11:51:36 spot-gc78x   c7i.large   spot   us-east-1a         Unknown   4s
+11:51:36 spot-gc78x   c7i.large   spot   us-east-1a         Unknown   4s
+11:51:53 spot-gc78x   c7i.large   spot   us-east-1a   ip-192-168-37-179.ec2.internal   Unknown   21s
+11:51:55 spot-gc78x   c7i.large   spot   us-east-1a   ip-192-168-37-179.ec2.internal   Unknown   22s
+11:51:56 spot-hbklr   c5a.large   spot   us-east-1f   ip-192-168-24-206.ec2.internal   Unknown   24s
+11:51:57 spot-hbklr   c5a.large   spot   us-east-1f   ip-192-168-24-206.ec2.internal   Unknown   25s
+11:52:03 spot-gc78x   c7i.large   spot   us-east-1a   ip-192-168-37-179.ec2.internal   Unknown   31s
+11:52:03 spot-gc78x   c7i.large   spot   us-east-1a   ip-192-168-37-179.ec2.internal   Unknown   31s
+11:52:04 spot-gc78x   c7i.large   spot   us-east-1a   ip-192-168-37-179.ec2.internal   True      32s
+11:52:07 spot-hbklr   c5a.large   spot   us-east-1f   ip-192-168-24-206.ec2.internal   Unknown   35s
+11:52:07 spot-hbklr   c5a.large   spot   us-east-1f   ip-192-168-24-206.ec2.internal   Unknown   35s
+11:52:08 spot-hbklr   c5a.large   spot   us-east-1f   ip-192-168-24-206.ec2.internal   Unknown   36s
+11:52:09 spot-hbklr   c5a.large   spot   us-east-1f   ip-192-168-24-206.ec2.internal   True      37s
+11:53:03 spot-gc78x   c7i.large   spot   us-east-1a   ip-192-168-37-179.ec2.internal   True      91s

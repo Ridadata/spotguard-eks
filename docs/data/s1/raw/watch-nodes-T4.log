@@ -1,0 +1,27 @@
+12:16:09 ip-192-168-21-57.ec2.internal    Ready   <none>   13m     v1.36.5-eks-9adbfea   spot   spot   c5a.large   us-east-1f
+12:16:09 ip-192-168-34-244.ec2.internal   Ready   <none>   32m     v1.36.5-eks-9adbfea                 t3.large    us-east-1a
+12:16:09 ip-192-168-50-0.ec2.internal     Ready   <none>   6m15s   v1.36.5-eks-9adbfea   spot   spot   c5.large    us-east-1a
+12:17:06 ip-192-168-21-57.ec2.internal    NotReady   <none>   14m     v1.36.5-eks-9adbfea   spot   spot   c5a.large   us-east-1f
+12:17:06 ip-192-168-21-57.ec2.internal    NotReady   <none>   14m     v1.36.5-eks-9adbfea   spot   spot   c5a.large   us-east-1f
+12:17:06 ip-192-168-21-57.ec2.internal    NotReady   <none>   14m     v1.36.5-eks-9adbfea   spot   spot   c5a.large   us-east-1f
+12:17:06 ip-192-168-21-57.ec2.internal    NotReady   <none>   14m     v1.36.5-eks-9adbfea   spot   spot   c5a.large   us-east-1f
+12:17:09 ip-192-168-21-57.ec2.internal    NotReady   <none>   14m     v1.36.5-eks-9adbfea   spot   spot   c5a.large   us-east-1f
+12:17:13 ip-192-168-50-0.ec2.internal     Ready      <none>   7m19s   v1.36.5-eks-9adbfea   spot   spot   c5.large    us-east-1a
+12:17:29 ip-192-168-10-50.ec2.internal    NotReady   <none>   0s      v1.36.5-eks-9adbfea   spot   spot               
+12:17:29 ip-192-168-10-50.ec2.internal    NotReady   <none>   0s      v1.36.5-eks-9adbfea   spot   spot               
+12:17:29 ip-192-168-10-50.ec2.internal    NotReady   <none>   0s      v1.36.5-eks-9adbfea   spot   spot   c6a.large   us-east-1f
+12:17:29 ip-192-168-10-50.ec2.internal    NotReady   <none>   0s      v1.36.5-eks-9adbfea   spot   spot   c6a.large   us-east-1f
+12:17:29 ip-192-168-10-50.ec2.internal    NotReady   <none>   0s      v1.36.5-eks-9adbfea   spot   spot   c6a.large   us-east-1f
+12:17:29 ip-192-168-10-50.ec2.internal    NotReady   <none>   0s      v1.36.5-eks-9adbfea   spot   spot   c6a.large   us-east-1f
+12:17:29 ip-192-168-10-50.ec2.internal    NotReady   <none>   0s      v1.36.5-eks-9adbfea   spot   spot   c6a.large   us-east-1f
+12:17:30 ip-192-168-10-50.ec2.internal    NotReady   <none>   1s      v1.36.5-eks-9adbfea   spot   spot   c6a.large   us-east-1f
+12:17:39 ip-192-168-10-50.ec2.internal    NotReady   <none>   10s     v1.36.5-eks-9adbfea   spot   spot   c6a.large   us-east-1f
+12:17:40 ip-192-168-10-50.ec2.internal    Ready      <none>   11s     v1.36.5-eks-9adbfea   spot   spot   c6a.large   us-east-1f
+12:17:40 ip-192-168-10-50.ec2.internal    Ready      <none>   11s     v1.36.5-eks-9adbfea   spot   spot   c6a.large   us-east-1f
+12:17:40 ip-192-168-10-50.ec2.internal    Ready      <none>   11s     v1.36.5-eks-9adbfea   spot   spot   c6a.large   us-east-1f
+12:17:41 ip-192-168-10-50.ec2.internal    Ready      <none>   12s     v1.36.5-eks-9adbfea   spot   spot   c6a.large   us-east-1f
+12:17:51 ip-192-168-21-57.ec2.internal    NotReady   <none>   15m     v1.36.5-eks-9adbfea   spot   spot   c5a.large   us-east-1f
+12:17:59 ip-192-168-10-50.ec2.internal    Ready      <none>   31s     v1.36.5-eks-9adbfea   spot   spot   c6a.large   us-east-1f
+12:18:30 ip-192-168-10-50.ec2.internal    Ready      <none>   61s     v1.36.5-eks-9adbfea   spot   spot   c6a.large   us-east-1f
+12:19:21 ip-192-168-34-244.ec2.internal   Ready      <none>   35m     v1.36.5-eks-9adbfea                 t3.large    us-east-1a
+12:21:23 ip-192-168-10-50.ec2.internal    Ready      <none>   3m55s   v1.36.5-eks-9adbfea   spot   spot   c6a.large   us-east-1f

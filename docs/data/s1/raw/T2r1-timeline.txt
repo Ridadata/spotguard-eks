@@ -1,0 +1,11 @@
+T2 run 1 (SQS simulated interruption) - target ip-192-168-24-206 (c5a.large, spot, us-east-1f), spot-hbklr
+t0 message sent            11:54:38Z
+t1 delete+taint (Karpenter) 11:54:40.7Z  (+2 s)
+replacement launched       11:54:47.3Z  (+9 s)  spot-j8bfp c6a.large spot us-east-1f
+replacement registered     11:55:05.2Z  (+27 s)
+t2 replacement initialized 11:55:19.1Z  (+41 s)
+t3 last pod Running        11:55:37Z    (+59 s)
+t4 old node deleted        11:56:05.1Z  (+87 s)
+availability               662/662 = 100.00 % (from t0 to report at ~12:00)
+window end (steady, 180 s quiet) 11:59:37Z ; final state 2 spot / 0 on-demand
+note: replacement was SPOT (no On-Demand fallback); NodePool limit did not block it

@@ -1,0 +1,4 @@
+scenario,nodes_usd_h,cluster_usd_month,saving_on_nodes_pct
+100% On-Demand,0.9669,778.87,0.0
+100% Spot,0.3533,330.89,63.5
+Mixed: 3 On-Demand + 7 Spot,0.5374,465.29,44.4

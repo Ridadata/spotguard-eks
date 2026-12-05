@@ -39,7 +39,7 @@ fi
 
 echo "== Python"
 if [ -n "${PY}" ]; then
-  if "${PY}" -B - app/app.py scripts/cost_analysis.py monitoring/gen_dashboard.py tests/*.py <<'EOF'; then
+  if "${PY}" -B - app/app.py scripts/cost_analysis.py scripts/analyze_session.py scripts/export_prometheus.py monitoring/gen_dashboard.py tests/*.py <<'EOF'; then
 import sys
 for path in sys.argv[1:]:
     compile(open(path, encoding="utf-8").read(), path, "exec")

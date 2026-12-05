@@ -1,0 +1,11 @@
+T4 (brutal termination, no notice) - target spot-f8n2q c5a.large spot us-east-1f (ip-192-168-21-57, i-067ead5eb63e3661a)
+t0 terminate-instances              12:17:02Z
+Karpenter instance_terminated msg   12:17:06.0Z (+4 s) -> taint + delete
+3 pods Pending                      12:17:06Z-12:17:15Z
+replacement launched                12:17:10.8Z (+9 s)  spot-jg92j c6a.large spot us-east-1f
+replacement registered/initialized  12:17:28.6Z / 12:17:40.4Z (+38 s)
+old node object deleted             12:17:51.1Z (+49 s)
+t3 last of the 3 pods Running       12:18:13Z (+71 s)
+availability                        569/570 = 99.82 % ; 1 failed request at 12:17:17Z
+window end (steady, 180 s quiet)    12:21:33Z ; final state 2 spot / 0 on-demand
+note: capacity ran on 3/6 pods for ~60-70 s (vs 6/6 maintained in T2/T3)

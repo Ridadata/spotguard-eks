@@ -1,0 +1,11 @@
+instance_type,on_demand_usd_h,spot_min_usd_h,spot_avg_usd_h,saving_avg_pct,zones,cheapest_zone,on_demand_month_usd,spot_month_usd
+c5.large,0.085,0.0237,0.02636,69.0,5,us-east-1d,62.05,19.24
+c6i.large,0.085,0.031,0.03316,61.0,5,us-east-1c,62.05,24.21
+c6a.large,0.0765,0.0245,0.02808,63.3,5,us-east-1c,55.84,20.5
+c7i.large,0.08925,0.0256,0.02856,68.0,5,us-east-1a,65.15,20.85
+m5.large,0.096,0.0335,0.04104,57.2,5,us-east-1d,70.08,29.96
+m6i.large,0.096,0.0299,0.03482,63.7,5,us-east-1f,70.08,25.42
+m6a.large,0.0864,0.0288,0.03236,62.5,5,us-east-1d,63.07,23.62
+m7i.large,0.1008,0.0351,0.03856,61.7,5,us-east-1b,73.58,28.15
+r5.large,0.126,0.0371,0.04154,67.0,5,us-east-1c,91.98,30.32
+r6i.large,0.126,0.0466,0.0488,61.3,5,us-east-1b,91.98,35.62

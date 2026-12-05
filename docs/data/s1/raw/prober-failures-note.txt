@@ -1,0 +1,1 @@
+probe startup failures 11:51:39-11:52:08 (20, before any spot-demo pod was Ready during T1 deployment); test-window failures: T2r1 0, T2r2 0, T3 0, T4 1

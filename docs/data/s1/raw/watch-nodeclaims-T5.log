@@ -1,0 +1,33 @@
+12:22:53 spot-4lfls   c5.large    spot   us-east-1a   ip-192-168-50-0.ec2.internal    True   13m
+12:22:53 spot-jg92j   c6a.large   spot   us-east-1f   ip-192-168-10-50.ec2.internal   True   5m45s
+12:23:30 on-demand-4pss2                                                                          0s
+12:23:30 on-demand-4pss2                                                                          0s
+12:23:30 on-demand-4pss2                                                                   Unknown   0s
+12:23:33 on-demand-4pss2   c6a.large   on-demand   us-east-1f                                   Unknown   3s
+12:23:33 on-demand-4pss2   c6a.large   on-demand   us-east-1f                                   Unknown   3s
+12:23:53 on-demand-4pss2   c6a.large   on-demand   us-east-1f   ip-192-168-9-69.ec2.internal    Unknown   22s
+12:23:54 on-demand-4pss2   c6a.large   on-demand   us-east-1f   ip-192-168-9-69.ec2.internal    Unknown   23s
+12:24:02 on-demand-4pss2   c6a.large   on-demand   us-east-1f   ip-192-168-9-69.ec2.internal    Unknown   32s
+12:24:02 on-demand-4pss2   c6a.large   on-demand   us-east-1f   ip-192-168-9-69.ec2.internal    Unknown   32s
+12:24:03 on-demand-4pss2   c6a.large   on-demand   us-east-1f   ip-192-168-9-69.ec2.internal    Unknown   33s
+12:24:04 on-demand-4pss2   c6a.large   on-demand   us-east-1f   ip-192-168-9-69.ec2.internal    True      34s
+12:24:52 on-demand-4pss2   c6a.large   on-demand   us-east-1f   ip-192-168-9-69.ec2.internal    True      81s
+12:25:52 on-demand-4pss2   c6a.large   on-demand   us-east-1f   ip-192-168-9-69.ec2.internal    True      2m21s
+12:26:10 on-demand-4pss2   c6a.large   on-demand   us-east-1f   ip-192-168-9-69.ec2.internal    True      2m39s
+12:26:10 on-demand-4pss2   c6a.large   on-demand   us-east-1f   ip-192-168-9-69.ec2.internal    True      2m39s
+12:26:10 on-demand-4pss2   c6a.large   on-demand   us-east-1f   ip-192-168-9-69.ec2.internal    True      2m40s
+12:26:15 on-demand-4pss2   c6a.large   on-demand   us-east-1f   ip-192-168-9-69.ec2.internal    True      2m44s
+12:26:42 on-demand-4pss2   c6a.large   on-demand   us-east-1f   ip-192-168-9-69.ec2.internal    True      3m11s
+12:27:11 spot-jg92j        c6a.large   spot        us-east-1f   ip-192-168-10-50.ec2.internal   True      10m
+12:30:15 spot-jg92j        c6a.large   spot        us-east-1f   ip-192-168-10-50.ec2.internal   True      13m
+12:30:15 spot-4lfls        c5.large    spot        us-east-1a   ip-192-168-50-0.ec2.internal    True      20m
+12:30:15 spot-jg92j        c6a.large   spot        us-east-1f   ip-192-168-10-50.ec2.internal   True      13m
+12:30:15 spot-4lfls        c5.large    spot        us-east-1a   ip-192-168-50-0.ec2.internal    True      20m
+12:31:03 spot-jg92j        c6a.large   spot        us-east-1f   ip-192-168-10-50.ec2.internal   True      13m
+12:31:03 spot-4lfls        c5.large    spot        us-east-1a   ip-192-168-50-0.ec2.internal    True      21m
+12:31:04 spot-4lfls        c5.large    spot        us-east-1a   ip-192-168-50-0.ec2.internal    True      21m
+12:31:04 spot-jg92j        c6a.large   spot        us-east-1f   ip-192-168-10-50.ec2.internal   True      13m
+12:31:08 spot-4lfls        c5.large    spot        us-east-1a   ip-192-168-50-0.ec2.internal    True      21m
+12:31:08 spot-jg92j        c6a.large   spot        us-east-1f   ip-192-168-10-50.ec2.internal   True      14m
+12:31:32 spot-4lfls        c5.large    spot        us-east-1a   ip-192-168-50-0.ec2.internal    True      22m
+12:31:32 spot-jg92j        c6a.large   spot        us-east-1f   ip-192-168-10-50.ec2.internal   True      14m

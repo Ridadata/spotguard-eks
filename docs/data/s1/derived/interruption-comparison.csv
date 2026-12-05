@@ -1,0 +1,5 @@
+test,trigger,message_kind,detection_s,notice_to_ready_s,replacement_ready_s,pods_restored_s,old_node_gone_s,notice_to_old_node_gone_s,replacement,window_requests,window_failures,window_availability_pct,reported_requests,reported_failures,reported_availability_pct,min_pods_available,seconds_below_desired_15s
+T2 run 1,SQS-simulated interruption,spot_interrupted,2.7,41.1,41.1,59.0,87.1,87.1,c6a.large spot,589,0,100.0,662,0,100.0,5,45
+T2 run 2,SQS-simulated interruption,spot_interrupted,2.1,41.2,41.2,59.0,92.4,92.4,c5a.large spot,590,0,100.0,667,0,100.0,5,45
+T3,AWS FIS real interruption,spot_interrupted,25.3,39.0,64.3,81.0,111.0,85.7,c5.large spot,590,0,100.0,689,0,100.0,5,45
+T4,Termination without notice,instance_terminated,4.0,,38.4,71.0,49.1,,c6a.large spot,586,1,99.83,570,1,99.82,3,60
