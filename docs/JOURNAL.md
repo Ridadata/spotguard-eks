@@ -46,8 +46,8 @@ cost table and the timeline of each test. Never paste credentials, account IDs o
 - `make cleanup` result: ✅ nothing left (12:30:02 → 12:49:29, 19 min 27 s); second `make leftovers` at
   12:49:55: ✅. The tagging API still listed terminated instances, deleted volumes, ENIs and the subnet, closed
   Spot requests and instant-fleet records: all checked one by one, none billable.
-- Estimated cost: ≈ $0.40 (control plane ~1.4 h, system node ~1.1 h, Spot nodes ~$0.03, fallback node
-  ~$0.01, public IPv4 ~$0.02, FIS ~$0.10); real figure from Cost Explorer ≥ 24 h later.
+- Estimated cost: ≈ $0.37 (recalculated per node lifetime in [analysis-s1.md](analysis-s1.md) §5); real figure from
+  Cost Explorer ≥ 24 h later.
 - Cleanup verified (`make leftovers` ✅): yes
 
 ### 2026-12-04 — S0 readiness checks (read-only) — Rida

@@ -20,4 +20,4 @@
 <!-- Command output or screenshots — no secrets, blur account IDs -->
 
 ## Review
-Reviewed and approved by the other team member before squash-merge.
+Reviewed by the other team member, or self-merged after green CI while working solo.

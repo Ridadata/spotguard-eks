@@ -10,8 +10,9 @@ Two-person team: **Rida ADERKANE** (`Ridadata`) and **Mohamed Amine EL ABIDI** (
    - Types: `feat`, `fix`, `docs`, `ci`, `chore`, `refactor`, `test`.
    - Scopes: `app`, `k8s`, `karpenter`, `cluster`, `terraform`, `monitoring`, `scripts`, `ci`, `docs`, `ai`.
 3. Run `make check` before pushing. It needs no AWS account.
-4. Open a **small** pull request (≲ 300 changed lines) and fill in the template. The **other member reviews**.
-5. Merge with **squash** once CI is green and the review is approved. The PR title becomes the commit message,
+4. Open a **small** pull request (≲ 300 changed lines) and fill in the template. The **other member reviews**;
+   while one member works alone (Rida, since 2026-12-05), the review is optional.
+5. Merge with **squash** once CI is green (and the review is approved, when there is one). The PR title becomes the commit message,
    and the branch is deleted on merge.
 
 ## Protecting `main`

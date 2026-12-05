@@ -30,7 +30,8 @@ details are in [docs/](docs/).
    - Never change the billing plan, buy anything or request a quota increase: the user does that.
 4. Every AWS session ends with `make cleanup` printing **"RESULT: nothing left. ✅"**. If billable resources
    are running, keep reminding the user.
-5. Never invent measurements. [docs/RESULTS.md](docs/RESULTS.md) cells stay empty until measured.
+5. Never invent measurements. [docs/RESULTS.md](docs/RESULTS.md) cells stay empty until measured. Label every
+   number as MEASURED, CALCULATED or PROJECTION ([docs/analysis-s1.md](docs/analysis-s1.md)).
 6. English everywhere (code, comments, docs, commit messages).
 7. Git:
    - Work on `feat/`, `fix/` or `docs/` branches with PRs; never push to `main`.
@@ -68,10 +69,15 @@ Windows working copy (`/mnt/c/...`): then run git from Windows only.
   attached by the user in the console; `tests/test_iam_policies.py` checks them.
 - `scripts/` — `NN-*.sh` phases; `00-check-account.sh` (read-only readiness check); `init-env-local.sh`;
   `99-cleanup.sh` + `check-leftovers.sh` (verified teardown); `lib/common.sh` (`require_aws`, `require_kube`,
-  `confirm`, `die`); `local-checks.sh` (CI entry point); `cost_analysis.py`.
+  `confirm`, `die`); `local-checks.sh` (CI entry point); `cost_analysis.py`; `observe.sh` (read-only session
+  helpers: gate, watch, window, capture); `export_prometheus.py` (dashboard series before deletion);
+  `analyze_session.py` (offline figures from `docs/data/<session>/`, `make analyze`).
 - `monitoring/` — kube-prometheus-stack values; `gen_dashboard.py` generates `dashboard-spot.json`.
 - `tests/` — unit tests (stdlib `unittest`, loaded by file path).
-- `docs/` — architecture, setup, runbook, testing, RESULTS, cost analysis, troubleshooting, deliverables, audit, journal.
+- `docs/` — architecture, setup, runbook, testing, RESULTS, cost analysis, troubleshooting, deliverables, audit, journal;
+  `analysis-s1.md` + `sessions.md`; `data/s1/` (ID-free measured dataset) and `figures/s1/` (generated, 300 dpi).
+- Raw session exports with account IDs (events, Karpenter and eksctl logs) stay in `results/` and its archive:
+  never commit them; only ID-free files go to `docs/data/`.
 
 ## Invariants (keep them consistent across code and docs)
 
@@ -98,7 +104,9 @@ Windows working copy (`/mnt/c/...`): then run git from Windows only.
 ## Definition of done
 
 - `make check` passes locally. CI also runs shellcheck, kubeconform, gitleaks, `terraform validate` and the Docker build.
-- Docs updated, no secret in the diff, PR template filled, small PR reviewed by the other member.
+- Docs updated, no secret in the diff, PR template filled, small PR.
+- Review: while Rida works alone (since 2026-12-05), squash-merge after green CI without waiting for a review;
+  Amine's review is optional. Still never push to `main` directly.
 
 ## Project skills and agents
 
