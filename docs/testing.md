@@ -38,13 +38,12 @@ and repeat T2 two or three times when the budget allows (report the median).
   | t3 | The 6 pods are `Running` |
   | t4 | The old node is gone |
 
-- **Expected with the default quotas:**
-  - The `spot` NodePool is already at its 4-vCPU limit, and the 5-vCPU Spot quota does not allow a third Spot
-    node while the old one runs. Karpenter therefore launches the replacement in the **`on-demand` NodePool**:
-    the **automatic fallback**.
-  - Pods are evicted **one at a time** (PDB) and the probe stays at **100 %**.
-  - Within minutes, **consolidation** may replace that On-Demand node with a cheaper **Spot** node once the
-    limit allows it: the **return to Spot**, worth capturing.
+- **Observed with the default quotas (Session 1, 2026-12-05):** the replacement was a **Spot** node in both
+  runs and in T3. Karpenter does not count the node being disrupted against the `spot` NodePool limit, and EC2
+  accepted a third Spot instance for the ~90 s overlap. The On-Demand fallback is shown by **T5**. If EC2
+  refuses the extra Spot capacity (quota or `InsufficientInstanceCapacity`), the replacement falls back to the
+  **`on-demand` NodePool**, and consolidation later returns to Spot.
+- Pods are evicted **one at a time** (PDB) and the probe stays at **100 %** (measured: 100 % in both runs).
 - **Expected with higher quotas** (`spot` limit 6): the replacement is directly **Spot**, in another pool.
 - **Evidence:**
   - `initiating delete from interruption message` in the Karpenter logs;
