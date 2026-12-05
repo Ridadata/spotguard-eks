@@ -40,15 +40,16 @@ losing requests**, and measures how much it saves.
 
 ### Results
 
-| Metric | Target | Measured |
+| Metric | Target | Measured (Session 1, 2026-12-05) |
 |---|---|---|
-| Availability during a Spot interruption (T2/T3) | ≥ 99.9 % | `[X] %` |
-| Time to replace an interrupted node | ~1 min | `[Z] s` |
-| Savings on application nodes vs. all On-Demand | > 50 % | `[Y] %` |
-| Resources left after cleanup | 0 | `[verified by make leftovers]` |
+| Availability during a Spot interruption (T2 ×2, T3 with AWS FIS) | ≥ 99.9 % | **100 %** in all 3 runs, 0 failed requests |
+| Replacement node Ready after the interruption notice | ~1 min | **39–41 s**; old node gone 86–92 s after the notice, before the 120 s reclaim |
+| Same loss **without** notice (T4 baseline) | – | 99.83 %, 1 failed request, 3 of 6 pods for ~60 s |
+| Savings on application nodes vs. all On-Demand | > 50 % | **67.6 %** (live); whole cluster 29.7 % (calculated) |
+| Resources left after cleanup | 0 | **0**, verified twice by `make leftovers` |
 
-> Placeholders are filled from the test campaign: see [docs/testing.md](docs/testing.md) and
-> [docs/RESULTS.md](docs/RESULTS.md). No value is written before it is measured.
+> Details, figures and data classes (measured / calculated / projection): [docs/RESULTS.md](docs/RESULTS.md) and
+> [docs/analysis-s1.md](docs/analysis-s1.md). T2 run 3 and T6 come in Session 2 ([docs/sessions.md](docs/sessions.md)).
 
 ### Project status
 
@@ -56,9 +57,11 @@ losing requests**, and measures how much it saves.
 |---|---|
 | Application, Kubernetes manifests, Karpenter NodePools, eksctl config, Terraform | ✅ done, validated in CI |
 | Safety tooling: identity guards, verified cleanup, leftover check, read-only account check | ✅ done |
-| AWS account readiness (IAM operator user, `aws login`, quotas, Spot permissions) | ⏳ in progress |
-| Test campaign T1–T6 and measurements | ⏳ next |
-| Report, slides, video | ⏳ after the tests |
+| AWS account readiness (IAM operator user, `aws login`, quotas, Spot permissions) | ✅ done (72 PASS) |
+| Test campaign T1–T5 and measurements (Session 1) | ✅ done, cleanup verified |
+| T2 run 3 and T6 autoscaling (Session 2) | ⏳ planned |
+| Report figures | ✅ generated from the measured data ([docs/figures/s1/](docs/figures/s1/)) |
+| Video and screenshots (Session 3), report, slides | ⏳ planned |
 
 ---
 
@@ -180,8 +183,8 @@ Protocols, measurements and result tables: **[docs/testing.md](docs/testing.md)*
 | Public IPv4 + EBS gp3 | ≈ 0.023 |
 | **Total while running** | **≈ 0.28** |
 
-- **Whole demonstration:** 3 sessions, about 10 hours of cluster time, **≈ $4 estimated** (range $3.5–6),
-  covered by the Free Tier credits. Cost Explorer gives the real figure at the end.
+- **Session 1:** cluster lifetime 1 h 23 min, **≈ $0.37 calculated** (billed figure: Cost Explorer, ≥ 24 h
+  later). Sessions 2 and 3 are planned at ≈ $0.30 and ≈ $0.40, all covered by the Free Tier credits.
 - **Not created at all:** NAT gateway, load balancer, CloudWatch Logs, persistent volumes, paid FIS reports.
 - `make costs` measures live Spot and On-Demand prices and projects a 10-node cluster; Grafana shows the live
   hourly cost and savings.
@@ -239,7 +242,9 @@ Method and discussion: **[docs/cost-analysis.md](docs/cost-analysis.md)**.
 | [docs/setup.md](docs/setup.md) | Workstation (WSL2), AWS account type, IAM user, `aws login`, readiness check |
 | [docs/runbook.md](docs/runbook.md) | Phases 0–9, session start/end checklists |
 | [docs/testing.md](docs/testing.md) | Test campaign T1–T6 |
-| [docs/RESULTS.md](docs/RESULTS.md) | Tables to fill during the tests |
+| [docs/RESULTS.md](docs/RESULTS.md) | Measured results, test by test |
+| [docs/analysis-s1.md](docs/analysis-s1.md) | Session 1 analysis: T2/T3/T4 comparison, Spot vs fallback, costs, figures |
+| [docs/sessions.md](docs/sessions.md) | Plans for Session 2 (T2 run 3, T6) and Session 3 (video, screenshots) |
 | [docs/cost-analysis.md](docs/cost-analysis.md) | Cost model, demonstration estimate, script, Grafana, Cost Explorer |
 | [docs/troubleshooting.md](docs/troubleshooting.md) | Symptoms, causes, fixes |
 | [docs/deliverables.md](docs/deliverables.md) | Report outline, slides, video script, defense Q&A, final checklist |

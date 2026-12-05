@@ -1,0 +1,23 @@
+12:08:10 spot-f8n2q   c5a.large   spot   us-east-1f   ip-192-168-21-57.ec2.internal    True   6m19s
+12:08:10 spot-gc78x   c7i.large   spot   us-east-1a   ip-192-168-37-179.ec2.internal   True   16m
+12:09:31 spot-gc78x   c7i.large   spot   us-east-1a   ip-192-168-37-179.ec2.internal   True   17m
+12:09:31 spot-gc78x   c7i.large   spot   us-east-1a   ip-192-168-37-179.ec2.internal   True   17m
+12:09:31 spot-gc78x   c7i.large   spot   us-east-1a   ip-192-168-37-179.ec2.internal   True   17m
+12:09:32 spot-4lfls                                                                           0s
+12:09:33 spot-4lfls                                                                           0s
+12:09:33 spot-4lfls                                                                    Unknown   0s
+12:09:36 spot-4lfls   c5.large    spot   us-east-1a                                    Unknown   4s
+12:09:36 spot-4lfls   c5.large    spot   us-east-1a                                    Unknown   4s
+12:09:54 spot-4lfls   c5.large    spot   us-east-1a   ip-192-168-50-0.ec2.internal     Unknown   23s
+12:09:56 spot-4lfls   c5.large    spot   us-east-1a   ip-192-168-50-0.ec2.internal     Unknown   24s
+12:10:07 spot-4lfls   c5.large    spot   us-east-1a   ip-192-168-50-0.ec2.internal     Unknown   36s
+12:10:07 spot-4lfls   c5.large    spot   us-east-1a   ip-192-168-50-0.ec2.internal     Unknown   36s
+12:10:08 spot-4lfls   c5.large    spot   us-east-1a   ip-192-168-50-0.ec2.internal     Unknown   37s
+12:10:09 spot-4lfls   c5.large    spot   us-east-1a   ip-192-168-50-0.ec2.internal     True      38s
+12:10:13 spot-gc78x   c7i.large   spot   us-east-1a   ip-192-168-37-179.ec2.internal   True      18m
+12:10:24 spot-gc78x   c7i.large   spot   us-east-1a   ip-192-168-37-179.ec2.internal   True      18m
+12:10:24 spot-4lfls   c5.large    spot   us-east-1a   ip-192-168-50-0.ec2.internal     True      52s
+12:10:35 spot-gc78x   c7i.large   spot   us-east-1a   ip-192-168-37-179.ec2.internal   True      19m
+12:10:56 spot-gc78x   c7i.large   spot   us-east-1a   ip-192-168-37-179.ec2.internal   True      19m
+12:11:24 spot-4lfls   c5.large    spot   us-east-1a   ip-192-168-50-0.ec2.internal     True      112s
+12:11:56 spot-f8n2q   c5a.large   spot   us-east-1f   ip-192-168-21-57.ec2.internal    True      10m

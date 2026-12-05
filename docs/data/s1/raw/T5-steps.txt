@@ -1,0 +1,16 @@
+T5 step 1 (inflate=1) at 2026-12-05T12:23:27Z
+fallback state at 12:24:15:
+on-demand-4pss2 type=c6a.large capacity=on-demand zone=us-east-1f created=2026-12-05T12:23:30Z ready=2026-12-05T12:24:04Z
+spot-4lfls type=c5.large capacity=spot zone=us-east-1a created=2026-12-05T12:09:31Z ready=2026-12-05T12:10:09Z
+spot-jg92j type=c6a.large capacity=spot zone=us-east-1f created=2026-12-05T12:17:07Z ready=2026-12-05T12:17:40Z
+inflate pod node: ip-192-168-9-69.ec2.internal
+2026-12-05T12:23:30.380Z | computed new nodeclaim(s) to fit pod(s) |  |  |  | 
+2026-12-05T12:23:33.482Z | launched nodeclaim | on-demand-4pss2 | c6a.large | on-demand | 
+T5 step 2 (inflate=0) at 2026-12-05T12:24:49Z
+on-demand NodeClaims gone at 12:26:44
+2026-12-05T12:17:51.143Z | deleted node | spot-f8n2q | 
+2026-12-05T12:17:51.384Z | deleted nodeclaim | spot-f8n2q | 
+2026-12-05T12:26:09.874Z | disrupting node(s) |  | delete
+2026-12-05T12:26:09.983Z | tainted node | on-demand-4pss2 | 
+2026-12-05T12:26:40.622Z | deleted node | on-demand-4pss2 | 
+2026-12-05T12:26:41.013Z | deleted nodeclaim | on-demand-4pss2 | 

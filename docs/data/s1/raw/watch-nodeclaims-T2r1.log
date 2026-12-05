@@ -1,0 +1,22 @@
+11:54:12 spot-gc78x   c7i.large   spot   us-east-1a   ip-192-168-37-179.ec2.internal   True   2m40s
+11:54:12 spot-hbklr   c5a.large   spot   us-east-1f   ip-192-168-24-206.ec2.internal   True   2m40s
+11:54:41 spot-hbklr   c5a.large   spot   us-east-1f   ip-192-168-24-206.ec2.internal   True   3m8s
+11:54:41 spot-hbklr   c5a.large   spot   us-east-1f   ip-192-168-24-206.ec2.internal   True   3m8s
+11:54:41 spot-hbklr   c5a.large   spot   us-east-1f   ip-192-168-24-206.ec2.internal   True   3m8s
+11:54:43 spot-j8bfp                                                                           0s
+11:54:43 spot-j8bfp                                                                    Unknown   0s
+11:54:43 spot-j8bfp                                                                    Unknown   0s
+11:54:48 spot-j8bfp   c6a.large   spot   us-east-1f                                    Unknown   5s
+11:54:48 spot-j8bfp   c6a.large   spot   us-east-1f                                    Unknown   5s
+11:55:05 spot-j8bfp   c6a.large   spot   us-east-1f   ip-192-168-25-207.ec2.internal   Unknown   23s
+11:55:06 spot-j8bfp   c6a.large   spot   us-east-1f   ip-192-168-25-207.ec2.internal   Unknown   24s
+11:55:16 spot-j8bfp   c6a.large   spot   us-east-1f   ip-192-168-25-207.ec2.internal   Unknown   33s
+11:55:16 spot-j8bfp   c6a.large   spot   us-east-1f   ip-192-168-25-207.ec2.internal   Unknown   33s
+11:55:17 spot-j8bfp   c6a.large   spot   us-east-1f   ip-192-168-25-207.ec2.internal   Unknown   34s
+11:55:19 spot-j8bfp   c6a.large   spot   us-east-1f   ip-192-168-25-207.ec2.internal   True      37s
+11:55:24 spot-hbklr   c5a.large   spot   us-east-1f   ip-192-168-24-206.ec2.internal   True      3m51s
+11:55:34 spot-hbklr   c5a.large   spot   us-east-1f   ip-192-168-24-206.ec2.internal   True      4m1s
+11:55:34 spot-j8bfp   c6a.large   spot   us-east-1f   ip-192-168-25-207.ec2.internal   True      51s
+11:55:45 spot-hbklr   c5a.large   spot   us-east-1f   ip-192-168-24-206.ec2.internal   True      4m11s
+11:56:05 spot-hbklr   c5a.large   spot   us-east-1f   ip-192-168-24-206.ec2.internal   True      4m33s
+11:56:33 spot-j8bfp   c6a.large   spot   us-east-1f   ip-192-168-25-207.ec2.internal   True      111s

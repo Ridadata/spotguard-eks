@@ -1,0 +1,2 @@
+c7i.large us-east-1a spot=0.025500 $/h
+c5a.large us-east-1f spot=0.025300 $/h

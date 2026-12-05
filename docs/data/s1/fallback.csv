@@ -1,0 +1,8 @@
+test,time,event,detail,spot_nodes,on_demand_nodes,source
+T5,12:23:27,inflate scaled to 1,spot NodePool at 4 of 4 vCPU,2,0,raw/T5-steps.txt
+T5,12:23:30.4,Karpenter computed a new NodeClaim,,2,0,raw/T5-steps.txt
+T5,12:23:33.5,NodeClaim launched,on-demand-4pss2 c6a.large on-demand us-east-1f,2,1,raw/T5-steps.txt
+T5,12:24:04,NodeClaim Ready,37 s after launch request,2,1,raw/T5-steps.txt
+T5,12:24:49,inflate scaled to 0,,2,1,raw/T5-steps.txt
+T5,12:26:09.9,consolidation decision,disrupting node(s) delete,2,1,raw/T5-steps.txt
+T5,12:26:40.6,node deleted,on-demand-4pss2,2,0,raw/T5-steps.txt

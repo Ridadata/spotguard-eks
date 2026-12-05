@@ -1,0 +1,13 @@
+T3 (AWS FIS real Spot interruption, experiment EXP23UkUcB6H2jYMt6e) - target spot-gc78x c7i.large spot us-east-1a (ip-192-168-37-179)
+t0 experiment started              12:09:05Z
+FIS initiating / running / completed 12:09:12Z / 12:09:25Z / 12:09:36Z
+EC2 rebalance recommendation event 12:09:29Z (+24 s)
+t1 spot_interrupted message, taint 12:09:30.3Z (+25 s)  <- notice reaches Karpenter
+replacement created / launched     12:09:31.8Z / 12:09:35.3Z (+30 s)  spot-4lfls c5.large spot us-east-1a
+replacement registered             12:09:54.0Z (+49 s)
+t2 replacement initialized         12:10:09.3Z (+64 s; +39 s after notice)
+t4 old node deleted (Karpenter)    12:10:56.0Z (+111 s; +86 s after notice, before the 120 s reclaim)
+availability                       689/689 = 100.00 %
+window end (steady, 180 s quiet)   12:14:31Z ; final state 2 spot / 0 on-demand
+t3 last pod Running on replacement 12:10:26Z (+81 s; +56 s after notice)
+EC2 final state: terminated, Client.UserInitiatedShutdown at 12:10:33Z (Karpenter terminated it after the drain, ~56 s before EC2's reclaim deadline)

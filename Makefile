@@ -11,7 +11,7 @@ MASK := sed -E 's/[0-9]{12}/************/g'
 # Terraform targets refuse to run without the account guard exported by env.sh
 TF_GUARD := test -n "$${TF_VAR_expected_account_id:-}" || { echo "ERROR: run 'source ./env.sh' first (account guard)"; exit 1; }
 
-.PHONY: help check test dashboard fmt app-run docker-build tf-validate \
+.PHONY: help check test dashboard analyze fmt app-run docker-build tf-validate \
         account-check env-local leftovers costs tf-plan tf-apply \
         cluster monitoring karpenter image deploy up \
         interrupt fis-interrupt terminate-node report cleanup cleanup-all
@@ -28,6 +28,9 @@ test: ## Unit tests only
 
 dashboard: ## Regenerate monitoring/dashboard-spot.json from monitoring/gen_dashboard.py
 	$(PY) monitoring/gen_dashboard.py monitoring/dashboard-spot.json
+
+analyze: ## Rebuild the Session 1 figures and derived tables offline (PY=~/.venvs/spot/bin/python, needs matplotlib)
+	$(PY) scripts/analyze_session.py --data docs/data/s1 --out docs/figures/s1
 
 fmt: ## Format the Terraform files
 	terraform -chdir=terraform fmt -recursive

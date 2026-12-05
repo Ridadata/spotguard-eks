@@ -1,0 +1,9 @@
+item,spot_design_usd_h,all_on_demand_usd_h,data_class
+EKS control plane (standard support),0.1000,0.1000,CALCULATED (list price)
+System node t3.large On-Demand,0.0832,0.0832,CALCULATED (list price)
+Public IPv4 addresses,0.0150,0.0150,CALCULATED (list price)
+EBS gp3 root volumes,0.0077,0.0077,CALCULATED (list price)
+Application nodes (2 x .large),0.0523,0.1615,"MEASURED (Karpenter price estimates, 12:23:15 UTC)"
+Total,0.2582,0.3674,CALCULATED
+Saving on application nodes (%),67.6,,CALCULATED from MEASURED
+Saving on the whole cluster (%),29.7,,CALCULATED

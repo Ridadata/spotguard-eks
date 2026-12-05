@@ -1,0 +1,2 @@
+spot-gc78x type=c7i.large capacity=spot zone=us-east-1a created=2026-12-05T11:51:32Z ready=2026-12-05T11:52:04Z
+spot-hbklr type=c5a.large capacity=spot zone=us-east-1f created=2026-12-05T11:51:32Z ready=2026-12-05T11:52:09Z

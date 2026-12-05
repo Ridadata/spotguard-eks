@@ -1,7 +1,7 @@
 # Results (fill in during the tests)
 
 Times in UTC, as printed by the probe and Karpenter. Never invent a value: leave a cell empty until measured.
-Account IDs and ARNs must not appear here.
+Account IDs and ARNs must not appear here. Comparison, figures and data classes: [analysis-s1.md](analysis-s1.md).
 
 ## Environment
 

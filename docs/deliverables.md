@@ -125,8 +125,8 @@ at [X] %, and the cost analysis shows [Y] % savings on application nodes compare
 ## 3. Presentation (slide by slide)
 
 **Target: 12–15 minutes** plus questions; each member presents about half. One idea per slide, large
-screenshots, big numbers, no walls of code (10 lines max). Consistent colour code: **green = Spot**,
-**blue = On-Demand**.
+screenshots, big numbers, no walls of code (10 lines max). Consistent colour code, as in the report figures: **blue = Spot**,
+**orange = On-Demand**.
 
 | # | Title | Content | Visual | Who | Time |
 |---|---|---|---|---|---|
