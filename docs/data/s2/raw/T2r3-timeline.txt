@@ -1,0 +1,10 @@
+T2 run 3 (SQS simulated interruption) - target spot-pgl22 c5a.large spot us-east-1f (ip-192-168-14-250)
+t0 message sent            01:09:19Z
+t1 delete+taint (Karpenter) 01:09:20.8Z (+1.8 s)
+replacement launched       01:09:25.3Z (+6 s)  spot-87g52 c7i-flex.large spot us-east-1f (ip-192-168-29-106)
+replacement registered     01:09:42.1Z (+23 s)
+t2 replacement initialized 01:09:52.1Z (+33 s)
+t3 last pod Running        01:10:07Z   (+48 s)
+t4 old node deleted        01:10:37.6Z (+78 s)
+availability               625/625 = 100.00 % (t0 to report ~01:14:40)
+window end (steady, 180 s quiet) 01:14:18Z ; final state 2 spot / 0 on-demand

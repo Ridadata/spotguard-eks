@@ -1,0 +1,14 @@
+load-6c9c6cb46c-5zlz4        16m    0Mi    
+load-6c9c6cb46c-9t85r        16m    0Mi    
+load-6c9c6cb46c-n22lj        16m    1Mi    
+load-6c9c6cb46c-r58hz        16m    0Mi    
+prober                       11m    0Mi    
+spot-demo-685b6c55cf-5kj5x   328m   15Mi   
+spot-demo-685b6c55cf-66zxm   359m   16Mi   
+spot-demo-685b6c55cf-7zn4w   338m   15Mi   
+spot-demo-685b6c55cf-hbl4j   303m   15Mi   
+spot-demo-685b6c55cf-jl56n   383m   15Mi   
+spot-demo-685b6c55cf-l64cd   280m   15Mi   
+spot-demo-685b6c55cf-pghmb   334m   15Mi   
+spot-demo-685b6c55cf-vbjh5   354m   15Mi   
+spot-demo-685b6c55cf-z9jnh   389m   15Mi   

@@ -1,0 +1,21 @@
+01:09:10 spot-g8d5m   c5.large    spot   us-east-1c   ip-192-168-40-38.ec2.internal    True   4m51s
+01:09:10 spot-pgl22   c5a.large   spot   us-east-1f   ip-192-168-14-250.ec2.internal   True   4m51s
+01:09:22 spot-pgl22   c5a.large   spot   us-east-1f   ip-192-168-14-250.ec2.internal   True   5m2s
+01:09:22 spot-pgl22   c5a.large   spot   us-east-1f   ip-192-168-14-250.ec2.internal   True   5m2s
+01:09:22 spot-pgl22   c5a.large   spot   us-east-1f   ip-192-168-14-250.ec2.internal   True   5m2s
+01:09:23 spot-87g52                                                                           0s
+01:09:23 spot-87g52                                                                    Unknown   0s
+01:09:23 spot-87g52                                                                    Unknown   0s
+01:09:27 spot-87g52   c7i-flex.large   spot   us-east-1f                                    Unknown   3s
+01:09:27 spot-87g52   c7i-flex.large   spot   us-east-1f                                    Unknown   3s
+01:09:42 spot-87g52   c7i-flex.large   spot   us-east-1f   ip-192-168-29-106.ec2.internal   Unknown   20s
+01:09:44 spot-87g52   c7i-flex.large   spot   us-east-1f   ip-192-168-29-106.ec2.internal   Unknown   21s
+01:09:52 spot-87g52   c7i-flex.large   spot   us-east-1f   ip-192-168-29-106.ec2.internal   Unknown   29s
+01:09:52 spot-87g52   c7i-flex.large   spot   us-east-1f   ip-192-168-29-106.ec2.internal   Unknown   29s
+01:09:53 spot-87g52   c7i-flex.large   spot   us-east-1f   ip-192-168-29-106.ec2.internal   True      30s
+01:09:55 spot-pgl22   c5a.large        spot   us-east-1f   ip-192-168-14-250.ec2.internal   True      5m36s
+01:10:04 spot-pgl22   c5a.large        spot   us-east-1f   ip-192-168-14-250.ec2.internal   True      5m46s
+01:10:05 spot-87g52   c7i-flex.large   spot   us-east-1f   ip-192-168-29-106.ec2.internal   True      42s
+01:10:14 spot-pgl22   c5a.large        spot   us-east-1f   ip-192-168-14-250.ec2.internal   True      5m55s
+01:10:38 spot-pgl22   c5a.large        spot   us-east-1f   ip-192-168-14-250.ec2.internal   True      6m19s
+01:11:04 spot-87g52   c7i-flex.large   spot   us-east-1f   ip-192-168-29-106.ec2.internal   True      102s

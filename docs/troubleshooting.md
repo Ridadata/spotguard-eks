@@ -20,6 +20,7 @@
 | `ImagePullBackOff` + `exec format error` / `no match for platform` | arm64 image (Apple Silicon Mac) | Rebuild with `--platform linux/amd64` and push again (`make image`) |
 | `ImagePullBackOff`: image not found or access denied | Wrong ECR URL, tag or region | `aws ecr list-images --repository-name spotguard/spot-demo` |
 | `error: You must be logged in to the server (Unauthorized)` | Wrong IAM identity or missing kubeconfig | `aws sts get-caller-identity`, `aws eks update-kubeconfig --name $CLUSTER_NAME`, access entry for the partner ([setup.md](setup.md)) |
+| `make monitoring`: `failed pre-install: Delete … kps-kube-prometheus-stack-admission … http2: client connection lost` | Transient connection loss to the EKS API server during the chart's pre-install hook (seen once, Session 2) | Rerun `make monitoring` (the script uses `helm upgrade --install`, so a rerun is safe) |
 | `helm`: 403 pulling `oci://public.ecr.aws/karpenter/karpenter` | Stale Docker/Helm session on public.ecr.aws | `helm registry logout public.ecr.aws` (already in the script) |
 | `make image`: `Docker daemon not reachable` | Docker Desktop stopped or no WSL integration | Start Docker Desktop; enable WSL integration for Ubuntu |
 | `make image` (WSL): `error saving credentials … The stub received bad data` | Docker Desktop's Windows credential store rejects the large ECR login token | Run with a temporary config without credential store, deleted afterwards: `export DOCKER_CONFIG=$(mktemp -d) && echo '{}' > $DOCKER_CONFIG/config.json && make image; rm -rf $DOCKER_CONFIG` |

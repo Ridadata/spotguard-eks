@@ -1,0 +1,39 @@
+HPA applied at 01:22:06
+01:23:04 hpa=6/6 cpu=0% ready=6/6 pending=0 spot=2 od=0
+T6 t0 load=4 at 2026-12-06T01:23:04Z
+01:23:52 hpa=6/6 cpu=0% ready=6/6 pending=0 spot=2 od=0
+01:24:28 hpa=6/8 cpu=91% ready=5/8 pending=3 spot=3 od=1
+01:25:00 hpa=8/8 cpu=89% ready=8/8 pending=0 spot=3 od=1
+01:25:34 hpa=8/8 cpu=94% ready=8/8 pending=0 spot=2 od=1
+01:26:08 hpa=11/11 cpu=74% ready=9/11 pending=2 spot=2 od=1
+01:26:46 hpa=11/11 cpu=67% ready=9/11 pending=2 spot=2 od=1
+01:27:26 hpa=11/11 cpu=68% ready=9/11 pending=2 spot=2 od=1
+01:28:05 hpa=11/11 cpu=65% ready=9/11 pending=2 spot=2 od=1
+01:28:46 hpa=11/11 cpu=68% ready=9/11 pending=2 spot=2 od=1
+01:29:27 hpa=11/11 cpu=66% ready=9/11 pending=2 spot=2 od=1
+01:30:11 hpa=11/11 cpu=65% ready=9/11 pending=2 spot=2 od=1
+01:30:52 hpa=11/11 cpu=66% ready=9/11 pending=2 spot=2 od=1
+01:32:22 hpa=11/11 cpu=65% ready=9/11 pending=2 spot=2 od=1
+01:33:50 hpa=11/11 cpu=67% ready=9/11 pending=2 spot=2 od=1
+10-min cap before peak
+T6 load=0 at 2026-12-06T01:35:26Z
+01:36:05 hpa=11/11 cpu=71% ready=9/11 pending=2 spot=2 od=1
+01:36:51 hpa=11/11 cpu=37% ready=9/11 pending=2 spot=2 od=1
+01:37:38 hpa=11/11 cpu=0% ready=9/11 pending=2 spot=2 od=1
+01:38:29 hpa=11/11 cpu=0% ready=9/11 pending=2 spot=2 od=1
+01:39:25 hpa=11/11 cpu=0% ready=9/11 pending=2 spot=2 od=1
+01:40:18 hpa=11/11 cpu=0% ready=9/11 pending=2 spot=2 od=1
+01:41:06 hpa=11/11 cpu=0% ready=9/11 pending=2 spot=2 od=1
+01:42:07 hpa=6/6 cpu=0% ready=6/6 pending=0 spot=2 od=1
+01:42:58 hpa=6/6 cpu=0% ready=6/6 pending=0 spot=2 od=1
+01:43:51 hpa=6/6 cpu=0% ready=6/6 pending=0 spot=2 od=1
+01:44:33 hpa=6/6 cpu=0% ready=6/6 pending=0 spot=2 od=1
+01:45:27 hpa=6/6 cpu=0% ready=6/6 pending=0 spot=2 od=1
+01:46:23 hpa=6/6 cpu=0% ready=6/6 pending=0 spot=2 od=1
+01:47:09 hpa=6/6 cpu=0% ready=6/6 pending=0 spot=3 od=1
+01:47:56 hpa=6/6 cpu=0% ready=6/6 pending=0 spot=3 od=1
+01:48:43 hpa=6/6 cpu=0% ready=6/6 pending=0 spot=2 od=0
+RETURN complete at 01:48:54 (HPA 6, no fallback node)
+HPA deleted at 01:48:59
+spot-demo scaled to 6 at 01:49:05
+01:49:56 hpa=none ready=6/6 pending=0 spot=2 od=0

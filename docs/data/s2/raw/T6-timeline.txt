@@ -1,0 +1,17 @@
+T6 (HPA autoscaling, Session 2, 2026-12-06, UTC) - k8s/70-hpa.yaml: min 6, max 12, target 60 % CPU; load = 4 busybox loops on /burn?ms=150
+HPA applied                  01:22:06   (raw/T6-poll.log)
+t0 load=4                    01:23:04   (raw/T6-poll.log)
+CPU above target             01:23:41   65 % / 60 % (raw/watch-hpa-T6.log)
+scale-out 6 -> 8             01:23:57   2 pods created (raw/watch-pods-T6.log); both scheduled on the R1 replacement Spot node at 01:24:23
+R1 real interruption         01:23:44 -> 01:25:12 (raw/R1-timeline.txt), overlapping the scale-out
+scale-out 8 -> 11            01:25:27   3 pods created; 1 scheduled on the On-Demand fallback node, 2 stay Pending
+guardrail                    01:25:28 -> 01:41:09  Karpenter: "all available instance types exceed limits" for both NodePools (raw/karpenter-decisions-S2.txt)
+HPA steady at 11 (never 12)  CPU 60-70 % with 9 Ready pods (raw/watch-hpa-T6.log); the poll loop's 10-min cap ended the hold
+t_off load=0                 01:35:26   (raw/T6-poll.log)
+CPU back to 0 %              01:37:38   (raw/T6-poll.log)
+scale-in 11 -> 6             01:41:14   HPA default scale-down stabilization (300 s) (raw/watch-pods-T6.log)
+consolidation decision       01:46:39.8 Underutilized replace: on-demand-8wgkc + spot-tdj5l -> 1 Spot node (raw/karpenter-decisions-S2.txt)
+new Spot node Ready          01:47:12.0 spot-gnsvn c6a.large spot us-east-1f
+spot-tdj5l deleted           01:47:53.0
+on-demand-8wgkc deleted      01:48:08.8  -> back to 2 Spot / 0 On-Demand
+HPA deleted                  01:48:59   spot-demo scaled back to 6 at 01:49:05 (raw/T6-poll.log)

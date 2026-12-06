@@ -1,0 +1,3 @@
+test,nodeclaim,node,type,capacity,zone,spot_price_usd_h,created,ready,delay_s,source
+T1,spot-g8d5m,ip-192-168-40-38,c5.large,spot,us-east-1c,,01:04:18,01:04:57,39,raw/T1-nodeclaims-times.txt
+T1,spot-pgl22,ip-192-168-14-250,c5a.large,spot,us-east-1f,,01:04:18,01:04:56,38,raw/T1-nodeclaims-times.txt

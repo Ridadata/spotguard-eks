@@ -1,0 +1,5 @@
+inflate=1 at 01:17:06
+fallback ready at 01:17:48
+on-demand-w8k5f type=c6a.large capacity=on-demand zone=us-east-1f created=2026-12-06T01:17:10Z ready=2026-12-06T01:17:46Z
+inflate=0 at 01:19:04
+on-demand node gone at 01:19:59

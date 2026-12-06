@@ -1,0 +1,2 @@
+window,max_desired_replicas,max_pending_pods,pending_s,max_on_demand_nodes,on_demand_node_s,requests,failures,availability_pct
+01:23:04-01:49:05,11,3,990,1,1425,2936,0,100.0

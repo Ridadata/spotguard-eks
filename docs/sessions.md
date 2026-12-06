@@ -1,7 +1,12 @@
 # Session plans (S2: remaining tests, S3: video and screenshots)
 
-Session 1 (2026-12-05) ran T1–T5; its results are in [RESULTS.md](RESULTS.md) and [analysis-s1.md](analysis-s1.md).
-The two sessions below complete the campaign. The rules do not change:
+| Session | Date | Status | Results |
+|---|---|---|---|
+| S1: T1–T5 | 2026-12-05 | ✅ done, cleanup verified | [RESULTS.md](RESULTS.md), [analysis-s1.md](analysis-s1.md) |
+| S2: T2 run 3, T6 (+ T1 run 2, T5 replay, and a genuine Spot interruption R1) | 2026-12-06 | ✅ done, cleanup verified | [RESULTS.md](RESULTS.md), [analysis-s2.md](analysis-s2.md) |
+| S3: video and screenshots | – | **optional**: only if the S2 recordings are not enough (see below) | – |
+
+**Every planned measurement is done; no test is left.** The rules for any further session do not change:
 - every `[$]` command needs an explicit "go" for that exact command (a list in one message is fine);
 - cleanup is pre-approved with a hard stop;
 - every session ends with `RESULT: nothing left. ✅`.
@@ -20,6 +25,10 @@ The two sessions below complete the campaign. The rules do not change:
 - `make analyze`: the figures, offline, after the session.
 
 ## Session 2: T2 run 3 and T6 autoscaling (≈ 80 min of cluster, ≈ $0.30)
+
+> **Done on 2026-12-06.** It took 1 h 44 min of cluster lifetime instead of 85 min: the `make monitoring` retry
+> took about 7 min, and the return to Spot after T6 was slower than planned (HPA stabilisation + consolidation,
+> [analysis-s2.md §7](analysis-s2.md)). The plan below is kept as it was run.
 
 **Goal:** a third T2 run, so the T2 median rests on 3 runs, and the optional T6 (HPA + Karpenter under load).
 This time, take Grafana screenshots live.
@@ -46,10 +55,21 @@ This time, take Grafana screenshots live.
 **Expected cost (CALCULATED, not measured):** control plane ~1.4 h ≈ $0.14, system node ≈ $0.09, Spot nodes ≈
 $0.04, On-Demand fallback ~15 min ≈ $0.02, IPv4 ≈ $0.01, so **≈ $0.30**. No FIS.
 
-## Session 3: video and screenshots (≈ 80–95 min of cluster, ≈ $0.35–0.45)
+## Session 3: video and screenshots (optional, ≈ 60–95 min of cluster, ≈ $0.30–0.45)
 
 **Goal:** the 8–10 minute implementation video ([deliverables.md §4](deliverables.md)) and the screenshot
 checklist ([deliverables.md §2](deliverables.md)). The numbers come from S1 and S2; S3 is for images only.
+
+**Is S3 needed?** S2 was run with live Grafana and terminal captures at each checkpoint. Review those files
+first. **Skip S3** if they contain:
+- [ ] one interruption (T2 run 3, or R1) with the terminal panes and Grafana during and after;
+- [ ] the On-Demand fallback (T5 or T6) and the return to Spot;
+- [ ] T6: HPA replicas, Pending pods and the node count under load;
+- [ ] the app page or the probe log showing `capacity=spot`;
+- [ ] the cleanup result (`RESULT: nothing left. ✅`) and the empty consoles.
+
+The figures in [figures/](figures/) replace missing Grafana screenshots (say so in the video). Run S3 only to
+fill a gap, and then only the rows of the table below that cover it.
 
 ### Before the cluster (free)
 
@@ -62,11 +82,11 @@ These screenshots need no cluster. Take them first:
 - [ ] The figures of [analysis-s1.md](analysis-s1.md) (they replace the S1 Grafana screenshots that do not exist)
 
 **Recording set-up:**
-- OBS at 1920×1080, 30 fps.
-- Terminal font 16–18 pt, `export PS1='$ '`, tmux with 4 panes ([runbook.md](runbook.md)).
+- Windows screen recorder (Snipping Tool, *Record*), 1920×1080. Select a region that leaves out the AWS
+  console's top bar: the account menu shows the account ID.
+- Terminal font 16–18 pt, `export PS1='$ '`, `./scripts/observe.sh panes` (4 read-only tmux panes).
 - Browser tabs ready: Grafana (logged in **before** recording), EKS, EC2 instances filtered on
   `tag:project = spotguard`, CloudFormation, FIS.
-- **Crop the AWS console's top bar in OBS:** the account menu shows the account ID.
 
 ### Recording run (cluster)
 
@@ -87,8 +107,7 @@ These screenshots need no cluster. Take them first:
   **hard stop at T+2 h**.
 - **Never on screen:** the account ID, the Grafana password, `~/.aws`, ECR URLs (blur them while editing).
 
-### Option: merge S2 and S3
+### Shortest useful S3 (if a gap remains)
 
-One cluster instead of two saves about 25 minutes of cluster time and about $0.15. But a recording run mixes
-narration and measurement, and a mistake on camera can spoil a measured run. **Recommended:** keep S2 (measure)
-and S3 (film) separate.
+`make cluster` → `make monitoring` → `make karpenter` → `make deploy` → one `make interrupt` with the panes and
+Grafana → `inflate` 1 then 0 → `make cleanup`: about 60 min of cluster, ≈ $0.30, no FIS.

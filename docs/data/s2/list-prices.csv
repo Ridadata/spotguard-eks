@@ -1,0 +1,5 @@
+item,unit_price_usd,unit,quantity,usd_per_hour,source
+EKS control plane (standard support),0.10,cluster-hour,1,0.1000,AWS EKS pricing (us-east-1); docs/cost-analysis.md
+System node t3.large On-Demand,0.0832,instance-hour,1,0.0832,AWS EC2 On-Demand pricing (us-east-1); docs/cost-analysis.md
+Public IPv4 addresses,0.005,address-hour,3,0.0150,AWS VPC pricing; 1 system + 2 application nodes
+EBS gp3 root volumes,0.08,GB-month,70,0.0077,AWS EBS pricing; 30 GB system + 2 x 20 GB application; 730 h per month

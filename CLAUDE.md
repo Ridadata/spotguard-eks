@@ -70,12 +70,14 @@ Windows working copy (`/mnt/c/...`): then run git from Windows only.
 - `scripts/` — `NN-*.sh` phases; `00-check-account.sh` (read-only readiness check); `init-env-local.sh`;
   `99-cleanup.sh` + `check-leftovers.sh` (verified teardown); `lib/common.sh` (`require_aws`, `require_kube`,
   `confirm`, `die`); `local-checks.sh` (CI entry point); `cost_analysis.py`; `observe.sh` (read-only session
-  helpers: gate, watch, window, capture); `export_prometheus.py` (dashboard series before deletion);
-  `analyze_session.py` (offline figures from `docs/data/<session>/`, `make analyze`).
+  helpers: gate, watch, window, capture, panes); `export_prometheus.py` (dashboard series before deletion);
+  `analyze_session.py` (offline figures from `docs/data/<session>/meta.json`, `--campaign` across sessions,
+  `make analyze`).
 - `monitoring/` — kube-prometheus-stack values; `gen_dashboard.py` generates `dashboard-spot.json`.
 - `tests/` — unit tests (stdlib `unittest`, loaded by file path).
 - `docs/` — architecture, setup, runbook, testing, RESULTS, cost analysis, troubleshooting, deliverables, audit, journal;
-  `analysis-s1.md` + `sessions.md`; `data/s1/` (ID-free measured dataset) and `figures/s1/` (generated, 300 dpi).
+  `analysis-s1.md`, `analysis-s2.md` (+ campaign comparison), `sessions.md`; `data/s1/`, `data/s2/` (ID-free
+  measured datasets), `data/campaign/` and `figures/{s1,s2,campaign}/` (generated, 300 dpi).
 - Raw session exports with account IDs (events, Karpenter and eksctl logs) stay in `results/` and its archive:
   never commit them; only ID-free files go to `docs/data/`.
 

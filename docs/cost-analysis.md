@@ -23,14 +23,17 @@ C_total = C_EKS + C_system node + Σ C_Spot nodes + C_On-Demand fallback + C_pub
 
 ### Demonstration budget (estimate, to compare with Cost Explorer at the end)
 
-| Session | Cluster time | Content | Estimate |
-|---|---|---|---|
-| S0 | 0 | `make tf-apply`: ECR + FIS template and role (ECR storage ≈ $0.01/month) | ≈ $0 |
-| S1 | ~4 h + 0.6 h create/delete | T1, T2 ×2, T4, T5, captures | ≈ $1.30 |
-| S2 | ~3 h + 0.6 h | T3 ×2 (FIS ≈ $0.20–0.30 each, no paid reports), T6, `make costs` | ≈ $1.50 |
-| S3 | ~3 h + 0.6 h | Final demonstration / recording | ≈ $1.00 |
-| S4 | 0 | `make cleanup-all`; Cost Explorer ≥ 24 h later | $0 |
-| **Total** | ~10 h running | | **≈ $4** (range $3.5–6; +$1 per rehearsal) |
+| Session | Cluster time | Content | Estimate | Actual (CALCULATED; billed: Cost Explorer) |
+|---|---|---|---|---|
+| S0 | 0 | `make tf-apply`: ECR + FIS template and role (ECR storage ≈ $0.01/month) | ≈ $0 | ≈ $0 |
+| S1 | ~4 h + 0.6 h create/delete | T1, T2 ×2, T4, T5, captures | ≈ $1.30 | 1 h 23 min, T1–T5 incl. T3 (FIS): ≈ $0.37 |
+| S2 | ~3 h + 0.6 h | T3 ×2 (FIS ≈ $0.20–0.30 each, no paid reports), T6, `make costs` | ≈ $1.50 | 1 h 44 min, T1, T2 run 3, T5, T6: ≈ $0.37 |
+| S3 | ~3 h + 0.6 h | Final demonstration / recording | ≈ $1.00 | optional ([sessions.md](sessions.md)) |
+| S4 | 0 | `make cleanup-all`; Cost Explorer ≥ 24 h later | $0 | – |
+| **Total** | ~10 h running | | **≈ $4** (range $3.5–6; +$1 per rehearsal) | **≈ $0.74** so far |
+
+The estimates were made before the sessions were optimised; the actual column comes from
+[analysis-s1.md §5](analysis-s1.md) and [analysis-s2.md §8](analysis-s2.md).
 
 - Creation and deletion phases cost ≈ $0.19/h (control plane + system node only).
 - Not created at all: NAT gateway, load balancer, CloudWatch Logs, persistent volumes, FIS experiment reports

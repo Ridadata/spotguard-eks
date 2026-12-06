@@ -1,0 +1,21 @@
+01:04:18 spot-g8d5m                                 0s
+01:04:18 spot-pgl22                                 0s
+01:04:18 spot-g8d5m                           Unknown   0s
+01:04:18 spot-pgl22                           Unknown   0s
+01:04:18 spot-g8d5m                           Unknown   0s
+01:04:18 spot-pgl22                           Unknown   0s
+01:04:24 spot-g8d5m   c5.large   spot   us-east-1c         Unknown   3s
+01:04:24 spot-pgl22   c5a.large   spot   us-east-1f         Unknown   3s
+01:04:27 spot-g8d5m   c5.large    spot   us-east-1c         Unknown   3s
+01:04:27 spot-pgl22   c5a.large   spot   us-east-1f         Unknown   3s
+01:04:44 spot-g8d5m   c5.large    spot   us-east-1c   ip-192-168-40-38.ec2.internal   Unknown   24s
+01:04:45 spot-g8d5m   c5.large    spot   us-east-1c   ip-192-168-40-38.ec2.internal   Unknown   25s
+01:04:45 spot-pgl22   c5a.large   spot   us-east-1f   ip-192-168-14-250.ec2.internal   Unknown   25s
+01:04:45 spot-pgl22   c5a.large   spot   us-east-1f   ip-192-168-14-250.ec2.internal   Unknown   27s
+01:04:55 spot-g8d5m   c5.large    spot   us-east-1c   ip-192-168-40-38.ec2.internal    Unknown   37s
+01:04:55 spot-g8d5m   c5.large    spot   us-east-1c   ip-192-168-40-38.ec2.internal    Unknown   37s
+01:04:56 spot-pgl22   c5a.large   spot   us-east-1f   ip-192-168-14-250.ec2.internal   Unknown   37s
+01:04:56 spot-pgl22   c5a.large   spot   us-east-1f   ip-192-168-14-250.ec2.internal   Unknown   37s
+01:04:56 spot-g8d5m   c5.large    spot   us-east-1c   ip-192-168-40-38.ec2.internal    Unknown   38s
+01:04:57 spot-pgl22   c5a.large   spot   us-east-1f   ip-192-168-14-250.ec2.internal   True      39s
+01:04:57 spot-g8d5m   c5.large    spot   us-east-1c   ip-192-168-40-38.ec2.internal    True      39s

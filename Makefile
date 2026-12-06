@@ -29,8 +29,10 @@ test: ## Unit tests only
 dashboard: ## Regenerate monitoring/dashboard-spot.json from monitoring/gen_dashboard.py
 	$(PY) monitoring/gen_dashboard.py monitoring/dashboard-spot.json
 
-analyze: ## Rebuild the Session 1 figures and derived tables offline (PY=~/.venvs/spot/bin/python, needs matplotlib)
-	$(PY) scripts/analyze_session.py --data docs/data/s1 --out docs/figures/s1
+analyze: ## Rebuild the session + campaign figures and derived tables offline (PY=~/.venvs/spot/bin/python, needs matplotlib)
+	$(PY) scripts/analyze_session.py --data docs/data/s1
+	$(PY) scripts/analyze_session.py --data docs/data/s2
+	$(PY) scripts/analyze_session.py --campaign docs/data/s1 docs/data/s2
 
 fmt: ## Format the Terraform files
 	terraform -chdir=terraform fmt -recursive

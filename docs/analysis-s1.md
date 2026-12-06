@@ -1,6 +1,7 @@
 # Session 1 analysis (2026-12-05)
 
-Session 1 ran tests T1 to T5 on a real EKS cluster for 1 h 23 min. Every number below carries its data class:
+Session 1 ran tests T1 to T5 on a real EKS cluster for 1 h 23 min. Session 2 and the comparison of all six
+interruption runs are in [analysis-s2.md](analysis-s2.md). Every number below carries its data class:
 
 | Class | Meaning |
 |---|---|

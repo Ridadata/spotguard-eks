@@ -1,0 +1,14 @@
+R1 - genuine EC2 Spot interruption observed during T6 (Session 2, 2026-12-06, UTC). Not triggered by the project:
+no simulate / FIS / terminate command ran between 01:19:04 (T5 inflate=0) and 01:35:26 (T6 load=0).
+Read-only queries run during the session: aws ec2 describe-instances (instance state) and
+aws ec2 describe-spot-instance-requests --filters Name=instance-id,Values=<instance> (request status).
+
+Instance (NodeClaim spot-87g52, node ip-192-168-29-106, the T2 run 3 replacement, launched 01:09:25):
+  type c7i-flex.large   lifecycle spot   state terminated
+  state reason          Client.UserInitiatedShutdown
+  transition reason     User initiated (2026-12-06 01:24:49 GMT)   <- Karpenter terminated it after the drain
+Spot instance request:
+  state closed   status code instance-terminated-no-capacity   status update time 2026-12-06T01:23:44+00:00
+  ("instance-terminated-no-capacity": EC2 reclaimed the instance because Spot capacity was no longer available)
+Karpenter (raw/karpenter-decisions-S2.txt):
+  01:23:47.065 initiating delete from interruption message | spot-87g52 | messageKind=spot_interrupted action=CordonAndDrain

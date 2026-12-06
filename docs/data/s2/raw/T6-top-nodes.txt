@@ -1,0 +1,4 @@
+ip-192-168-27-46.ec2.internal    1104m   57%   475Mi    15%   
+ip-192-168-31-90.ec2.internal    955m    49%   2703Mi   38%   
+ip-192-168-40-38.ec2.internal    1098m   56%   515Mi    16%   
+ip-192-168-42-220.ec2.internal   1040m   53%   493Mi    15%   

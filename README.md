@@ -11,7 +11,7 @@
 ![Karpenter](https://img.shields.io/badge/Karpenter-1.15.3-4B32C3)
 ![Terraform](https://img.shields.io/badge/Terraform-%E2%89%A51.6-7B42BC?logo=terraform&logoColor=white)
 ![Prometheus](https://img.shields.io/badge/Prometheus%20%2B%20Grafana-kube--prometheus--stack-E6522C?logo=prometheus&logoColor=white)
-![Status](https://img.shields.io/badge/status-pre--deployment-lightgrey)
+![Status](https://img.shields.io/badge/status-tests%20complete-brightgreen)
 
 ENSAH · Data Engineering · *Cloud Computing, DataOps & MLOps* (Pr. H. ROUTAIB) · 2026/2027<br/>
 **Team:** Rida ADERKANE · Mohamed Amine EL ABIDI
@@ -40,16 +40,18 @@ losing requests**, and measures how much it saves.
 
 ### Results
 
-| Metric | Target | Measured (Session 1, 2026-12-05) |
+| Metric | Target | Measured (Sessions 1 and 2, 2026-12-05/06) |
 |---|---|---|
-| Availability during a Spot interruption (T2 ×2, T3 with AWS FIS) | ≥ 99.9 % | **100 %** in all 3 runs, 0 failed requests |
-| Replacement node Ready after the interruption notice | ~1 min | **39–41 s**; old node gone 86–92 s after the notice, before the 120 s reclaim |
+| Availability during a Spot interruption with notice (T2 ×3, T3 with AWS FIS, **R1: a real AWS reclaim**) | ≥ 99.9 % | **100 %** in all 5 runs, 0 failed requests |
+| Replacement node Ready after the interruption notice | ~1 min | **33–43 s**; old node gone 79–92 s after the notice, before the 120 s reclaim |
 | Same loss **without** notice (T4 baseline) | – | 99.83 %, 1 failed request, 3 of 6 pods for ~60 s |
-| Savings on application nodes vs. all On-Demand | > 50 % | **67.6 %** (live); whole cluster 29.7 % (calculated) |
-| Resources left after cleanup | 0 | **0**, verified twice by `make leftovers` |
+| Autoscaling under load (T6: HPA + Karpenter) | scale out, stay within limits | 6 → 11 pods, 1 On-Demand fallback node, NodePool limits held, **0 failed requests** in 2 936 |
+| Savings on application nodes vs. all On-Demand | > 50 % | **67.6 % / 68.8 %** (live, S1 / S2); whole cluster 29.7 % / 31.1 % (calculated) |
+| Resources left after cleanup | 0 | **0** after each session, verified twice by `make leftovers` |
 
-> Details, figures and data classes (measured / calculated / projection): [docs/RESULTS.md](docs/RESULTS.md) and
-> [docs/analysis-s1.md](docs/analysis-s1.md). T2 run 3 and T6 come in Session 2 ([docs/sessions.md](docs/sessions.md)).
+> Details, figures and data classes (measured / calculated / projection): [docs/RESULTS.md](docs/RESULTS.md),
+> [docs/analysis-s1.md](docs/analysis-s1.md) and [docs/analysis-s2.md](docs/analysis-s2.md) (with the comparison of
+> all 6 interruption runs).
 
 ### Project status
 
@@ -59,9 +61,9 @@ losing requests**, and measures how much it saves.
 | Safety tooling: identity guards, verified cleanup, leftover check, read-only account check | ✅ done |
 | AWS account readiness (IAM operator user, `aws login`, quotas, Spot permissions) | ✅ done (72 PASS) |
 | Test campaign T1–T5 and measurements (Session 1) | ✅ done, cleanup verified |
-| T2 run 3 and T6 autoscaling (Session 2) | ⏳ planned |
-| Report figures | ✅ generated from the measured data ([docs/figures/s1/](docs/figures/s1/)) |
-| Video and screenshots (Session 3), report, slides | ⏳ planned |
+| T2 run 3 and T6 autoscaling (Session 2) | ✅ done, cleanup verified (plus a genuine Spot interruption, handled with 0 failures) |
+| Report figures | ✅ generated from the measured data ([docs/figures/](docs/figures/)) |
+| Video (from the Session 2 recordings; Session 3 only if a gap remains), report, slides | ⏳ in progress |
 
 ---
 
@@ -183,8 +185,8 @@ Protocols, measurements and result tables: **[docs/testing.md](docs/testing.md)*
 | Public IPv4 + EBS gp3 | ≈ 0.023 |
 | **Total while running** | **≈ 0.28** |
 
-- **Session 1:** cluster lifetime 1 h 23 min, **≈ $0.37 calculated** (billed figure: Cost Explorer, ≥ 24 h
-  later). Sessions 2 and 3 are planned at ≈ $0.30 and ≈ $0.40, all covered by the Free Tier credits.
+- **Session 1:** cluster lifetime 1 h 23 min, **≈ $0.37 calculated**; **Session 2:** 1 h 44 min, **≈ $0.37
+  calculated** (billed figures: Cost Explorer, ≥ 24 h later). All covered by the Free Tier credits.
 - **Not created at all:** NAT gateway, load balancer, CloudWatch Logs, persistent volumes, paid FIS reports.
 - `make costs` measures live Spot and On-Demand prices and projects a 10-node cluster; Grafana shows the live
   hourly cost and savings.
@@ -244,7 +246,8 @@ Method and discussion: **[docs/cost-analysis.md](docs/cost-analysis.md)**.
 | [docs/testing.md](docs/testing.md) | Test campaign T1–T6 |
 | [docs/RESULTS.md](docs/RESULTS.md) | Measured results, test by test |
 | [docs/analysis-s1.md](docs/analysis-s1.md) | Session 1 analysis: T2/T3/T4 comparison, Spot vs fallback, costs, figures |
-| [docs/sessions.md](docs/sessions.md) | Plans for Session 2 (T2 run 3, T6) and Session 3 (video, screenshots) |
+| [docs/analysis-s2.md](docs/analysis-s2.md) | Session 2 analysis: T2 repeatability, the real Spot interruption, T6 autoscaling, campaign conclusion |
+| [docs/sessions.md](docs/sessions.md) | Session status and plans; when an optional Session 3 (video) is still needed |
 | [docs/cost-analysis.md](docs/cost-analysis.md) | Cost model, demonstration estimate, script, Grafana, Cost Explorer |
 | [docs/troubleshooting.md](docs/troubleshooting.md) | Symptoms, causes, fixes |
 | [docs/deliverables.md](docs/deliverables.md) | Report outline, slides, video script, defense Q&A, final checklist |
