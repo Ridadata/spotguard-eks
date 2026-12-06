@@ -53,6 +53,21 @@ losing requests**, and measures how much it saves.
 > [docs/analysis-s1.md](docs/analysis-s1.md) and [docs/analysis-s2.md](docs/analysis-s2.md) (with the comparison of
 > all 6 interruption runs).
 
+<p align="center">
+  <a href="docs/figures/campaign/c2-milestones-all-interruptions.png"><img src="docs/figures/campaign/c2-milestones-all-interruptions.png"
+     alt="Milestones of the 6 interruption runs: notice, detection, replacement node Ready and old node gone, in seconds after the notice" width="49%"></a>
+  <a href="docs/figures/s2/a6-t6-autoscaling.png"><img src="docs/figures/s2/a6-t6-autoscaling.png"
+     alt="T6: HPA replicas, Spot and On-Demand nodes and Pending pods during the load test, with the real interruption R1" width="49%"></a>
+  <br/>
+  <a href="docs/figures/s2/screenshots/05-r1-real-interruption-and-t6-scale-out-panes.png"><img src="docs/figures/s2/screenshots/05-r1-real-interruption-and-t6-scale-out-panes.png"
+     alt="Live terminal panes during R1, a genuine AWS Spot reclaim: nodes, availability probe, NodeClaims and HPA, Karpenter decisions" width="98%"></a>
+</p>
+<p align="center"><sub>
+  Milestones of all 6 interruption runs (MEASURED) · T6 autoscaling with NodePool limits as a cost guardrail ·
+  live capture of R1, a <b>genuine</b> AWS Spot reclaim handled with 0 failed requests.
+  More: <a href="docs/figures/">docs/figures/</a>.
+</sub></p>
+
 ### Project status
 
 | Area | Status |
@@ -62,7 +77,7 @@ losing requests**, and measures how much it saves.
 | AWS account readiness (IAM operator user, `aws login`, quotas, Spot permissions) | ✅ done (72 PASS) |
 | Test campaign T1–T5 and measurements (Session 1) | ✅ done, cleanup verified |
 | T2 run 3 and T6 autoscaling (Session 2) | ✅ done, cleanup verified (plus a genuine Spot interruption, handled with 0 failures) |
-| Report figures | ✅ generated from the measured data ([docs/figures/](docs/figures/)) |
+| Report figures and evidence | ✅ figures generated from the measured data ([docs/figures/](docs/figures/)), session screenshots ([docs/figures/s2/screenshots/](docs/figures/s2/screenshots/)), masked raw logs ([docs/data/](docs/data/)) |
 | Video (from the Session 2 recordings; Session 3 only if a gap remains), report, slides | ⏳ in progress |
 
 ---

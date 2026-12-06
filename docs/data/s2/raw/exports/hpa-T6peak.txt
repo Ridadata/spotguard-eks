@@ -1,0 +1,2 @@
+NAME        REFERENCE              TARGETS        MINPODS   MAXPODS   REPLICAS   AGE
+spot-demo   Deployment/spot-demo   cpu: 68%/60%   6         12        11         12m

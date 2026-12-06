@@ -30,7 +30,8 @@ cost table and the timeline of each test. Never paste credentials, account IDs o
     `make deploy` = T1 run 2 (71 s);
   - T2 run 3 (SQS), T5 replay (`inflate` 1 → 0), T6 (HPA + 4 load clients, then return), each from a
     steady state;
-  - live Grafana and terminal captures by the operator at each checkpoint (kept outside Git);
+  - live Grafana and terminal captures by the operator at each checkpoint
+    ([figures/s2/screenshots/](figures/s2/screenshots/), account ID blacked out where visible);
   - export before deletion: Prometheus series of the 12 panels + HPA series, Karpenter log, full probe log,
     events, NodeClaims, watch logs.
 - Measurements (copied into docs/RESULTS.md):

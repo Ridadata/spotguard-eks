@@ -8,5 +8,6 @@
   "marker_note": "T1, T2.1, T2.2, T3, T4, T5 (inflate 1, then 0)",
   "cost_at": "12:23:15",
   "projection": "raw/projection.csv",
-  "figures": ["dashboard", "a1", "a2", "a3", "a4", "a5"]
+  "prices": "raw/prices.csv",
+  "figures": ["dashboard", "a0", "a1", "a2", "a3", "a4", "a5"]
 }

@@ -1,0 +1,39 @@
+./scripts/20-install-monitoring.sh
+Hang tight while we grab the latest from your chart repositories...
+...Successfully got an update from the "prometheus-community" chart repository
+Update Complete. ⎈Happy Helming!⎈
+Release "kps" does not exist. Installing it now.
+NAME: kps
+LAST DEPLOYED: Sat Dec  5 11:47:21 2026
+NAMESPACE: monitoring
+STATUS: deployed
+REVISION: 1
+NOTES:
+kube-prometheus-stack has been installed. Check its status by running:
+  kubectl --namespace monitoring get pods -l "release=kps"
+
+Get Grafana 'admin' user password by running:
+
+  kubectl --namespace monitoring get secrets kps-grafana -o jsonpath="{.data.admin-password}" | base64 -d ; echo
+
+Access Grafana local instance:
+
+  export POD_NAME=$(kubectl --namespace monitoring get pod -l "app.kubernetes.io/name=grafana,app.kubernetes.io/instance=kps" -oname)
+  kubectl --namespace monitoring port-forward $POD_NAME 3000
+
+Get your grafana admin user password by running:
+
+  kubectl get secret --namespace monitoring -l app.kubernetes.io/component=admin-secret -o jsonpath="{.items[0].data.admin-password}" | base64 --decode ; echo
+
+
+Visit https://github.com/prometheus-operator/kube-prometheus for instructions on how to create & configure Alertmanager and Prometheus instances using the Operator.
+panels: 12
+configmap/grafana-karpenter-capacity-dashboard created
+configmap/grafana-karpenter-capacity-dashboard labeled
+configmap/grafana-karpenter-performance-dashboard created
+configmap/grafana-karpenter-performance-dashboard labeled
+configmap/grafana-dashboard-spot created
+configmap/grafana-dashboard-spot labeled
+Grafana: kubectl -n monitoring port-forward svc/kps-grafana 3000:80   then http://localhost:3000 (user: admin)
+Password (do not show it on screen while recording):
+  kubectl -n monitoring get secret kps-grafana -o jsonpath='{.data.admin-password}' | base64 -d; echo

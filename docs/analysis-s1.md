@@ -10,7 +10,8 @@ interruption runs are in [analysis-s2.md](analysis-s2.md). Every number below ca
 | **PROJECTION** | A configuration that did not run (10-node cluster) |
 
 Nothing here is estimated where a measurement exists, and nothing missing has been filled in. In particular,
-there are **no Grafana screenshots** of Session 1: the panels are rebuilt from the exported Prometheus series.
+there are **no Grafana screenshots** of Session 1: the panels are rebuilt from the exported Prometheus series
+(live screenshots exist for Session 2: [figures/s2/screenshots/](figures/s2/screenshots/)).
 
 ## 1. Data and reproducibility
 
@@ -20,7 +21,8 @@ there are **no Grafana screenshots** of Session 1: the panels are rebuilt from t
 | Curated milestones, each row citing its raw source | [`data/s1/*.csv`](data/s1/) | yes |
 | Derived tables (generated) | [`data/s1/derived/`](data/s1/derived/) | yes |
 | Figures (300 dpi PNG, generated) | [`figures/s1/`](figures/s1/) | yes |
-| Kubernetes events, Karpenter controller log, eksctl and session logs | `results/` and `results/archive/S1-2026-12-05.tar.gz` (+ `.SHA256SUMS`) | **no**: they contain the account ID. Keep a private copy off the laptop |
+| Kubernetes events, full Karpenter controller log, eksctl and session logs, NodeClaim/node/pod captures | [`data/s1/raw/exports/`](data/s1/raw/exports/) | yes, **masked** (account IDs → `************`) |
+| The same files unmasked | `results/` and `results/archive/S1-2026-12-05.tar.gz` (+ `.SHA256SUMS`) | **no**: they contain the account ID. Keep a private copy off the laptop |
 
 Regenerate the figures and derived tables, offline: `make analyze` (or
 `~/.venvs/spot/bin/python scripts/analyze_session.py`). `tests/test_analyze_session.py` checks that the
@@ -30,6 +32,7 @@ dataset still gives the published values.
 
 | File | Content | Class |
 |---|---|---|
+| [`a0-spot-vs-on-demand-prices.png`](figures/s1/a0-spot-vs-on-demand-prices.png) | Spot vs On-Demand price for 10 instance types (`make costs`, 2026-12-04) | MEASURED |
 | [`dashboard-overview.png`](figures/s1/dashboard-overview.png) | All 12 SpotGuard dashboard panels over the session, with the test triggers | MEASURED |
 | [`dashboard/d01…d12`](figures/s1/dashboard/) | Each panel alone, report size | MEASURED |
 | [`a1-availability-t2-t3-t4.png`](figures/s1/a1-availability-t2-t3-t4.png) | Failed requests and availability, same 300 s window for every test | CALCULATED from MEASURED |

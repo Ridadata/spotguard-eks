@@ -1,0 +1,4 @@
+./scripts/terminate-node.sh
+t0=2026-12-05T12:17:02Z — brutal termination of ip-192-168-21-57.ec2.internal (i-067ead5eb63e3661a)
+shutting-down
+Report (once the replacement is done):  ./scripts/availability-report.sh 2026-12-05T12:17:02Z

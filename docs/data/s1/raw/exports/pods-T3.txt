@@ -1,0 +1,8 @@
+NAME                         READY   STATUS    RESTARTS   AGE     IP               NODE                             NOMINATED NODE   READINESS GATES
+prober                       1/1     Running   0          23m     192.168.34.117   ip-192-168-34-244.ec2.internal   <none>           <none>
+spot-demo-685b6c55cf-6x6h2   1/1     Running   0          12m     192.168.31.72    ip-192-168-21-57.ec2.internal    <none>           <none>
+spot-demo-685b6c55cf-8rnfl   1/1     Running   0          4m53s   192.168.36.90    ip-192-168-50-0.ec2.internal     <none>           <none>
+spot-demo-685b6c55cf-bgrp2   1/1     Running   0          13m     192.168.14.129   ip-192-168-21-57.ec2.internal    <none>           <none>
+spot-demo-685b6c55cf-h6px8   1/1     Running   0          5m46s   192.168.63.140   ip-192-168-50-0.ec2.internal     <none>           <none>
+spot-demo-685b6c55cf-p5lb8   1/1     Running   0          12m     192.168.0.185    ip-192-168-21-57.ec2.internal    <none>           <none>
+spot-demo-685b6c55cf-qkd6j   1/1     Running   0          5m3s    192.168.32.25    ip-192-168-50-0.ec2.internal     <none>           <none>

@@ -1,0 +1,4 @@
+NAME              TYPE        CAPACITY    ZONE         NODE                             READY   AGE   IMAGEID                 ID                                      NODEPOOL    NODECLASS   DRIFTED
+on-demand-8wgkc   c6a.large   on-demand   us-east-1c   ip-192-168-42-220.ec2.internal   True    10m   ami-0b930c93328e1d574   aws:///us-east-1c/i-053d09d2e4717a834   on-demand   default     
+spot-g8d5m        c5.large    spot        us-east-1c   ip-192-168-40-38.ec2.internal    True    30m   ami-0b930c93328e1d574   aws:///us-east-1c/i-0fdcc0d6b9f508a19   spot        default     
+spot-tdj5l        c5.large    spot        us-east-1f   ip-192-168-27-46.ec2.internal    True    10m   ami-0b930c93328e1d574   aws:///us-east-1f/i-09e103fe1672304f7   spot        default     

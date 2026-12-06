@@ -1,0 +1,7 @@
+./scripts/20-install-monitoring.sh
+Hang tight while we grab the latest from your chart repositories...
+...Successfully got an update from the "prometheus-community" chart repository
+Update Complete. ⎈Happy Helming!⎈
+Release "kps" does not exist. Installing it now.
+Error: failed pre-install: Delete "https://<cluster-hash>.gr7.us-east-1.eks.amazonaws.com/apis/rbac.authorization.k8s.io/v1/clusterrolebindings/kps-kube-prometheus-stack-admission": http2: client connection lost
+make: *** [Makefile:78: monitoring] Error 1

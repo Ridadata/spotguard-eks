@@ -1,0 +1,19 @@
+./scripts/30-install-karpenter.sh
+Release "karpenter" does not exist. Installing it now.
+Pulled: public.ecr.aws/karpenter/karpenter:1.15.3
+Digest: sha256:7fadb5574dc4cdbdbac29658357289be48e98ac37685114a9b87223328fe56ed
+NAME: karpenter
+LAST DEPLOYED: Sun Dec  6 01:00:27 2026
+NAMESPACE: kube-system
+STATUS: deployed
+REVISION: 1
+TEST SUITE: None
+ec2nodeclass.karpenter.k8s.aws/default created
+nodepool.karpenter.sh/spot created
+nodepool.karpenter.sh/on-demand created
+NAME                                     READY     AGE
+ec2nodeclass.karpenter.k8s.aws/default   Unknown   4s
+
+NAME                              NODECLASS   NODES   READY   AGE
+nodepool.karpenter.sh/on-demand   default     0       False   3s
+nodepool.karpenter.sh/spot        default     0       False   4s

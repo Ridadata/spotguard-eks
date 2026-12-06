@@ -18,4 +18,4 @@ disable-model-invocation: true
    - **never** call the session closed while anything remains.
 4. **Journal** (`docs/JOURNAL.md`): end time UTC, duration, estimated cost (duration × 0.28 $ + 0.15 $),
    issues met and how they were solved, cleanup result. No account ID.
-5. Suggest committing the journal and results on a `docs/` branch. `results/` itself is never committed.
+5. Suggest committing the journal and results on a `docs/` branch. `results/` itself is never committed; masked copies of its exports go to `docs/data/<session>/raw/exports/`.
