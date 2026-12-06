@@ -478,6 +478,30 @@ def plot_costs(cost, out, plt):
     plt.close(fig)
 
 
+def plot_prices(prices, out, plt):
+    """Spot vs On-Demand hourly price per instance type (MEASURED by `make costs`), report colours."""
+    rows = [r for r in prices if r["on_demand_usd_h"] and r["spot_avg_usd_h"]]
+    fig, ax = plt.subplots(figsize=(7.5, 3.0))
+    x = range(len(rows))
+    od = [float(r["on_demand_usd_h"]) for r in rows]
+    spot = [float(r["spot_avg_usd_h"]) for r in rows]
+    ax.bar([i - 0.19 for i in x], od, width=0.36, color=ORANGE, label="On-Demand (list price)")
+    ax.bar([i + 0.19 for i in x], spot, width=0.36, color=BLUE, label="Spot (average over the zones)")
+    for i, r in zip(x, rows):
+        ax.annotate(f"-{float(r['saving_avg_pct']):.0f} %", (i + 0.19, float(r["spot_avg_usd_h"])), xytext=(0, 2),
+                    textcoords="offset points", ha="center", fontsize=7, color=INK)
+    ax.set_xticks(list(x), [r["instance_type"] for r in rows], rotation=30, ha="right", fontsize=8)
+    ax.set_ylabel("$ per hour")
+    ax.set_title("Spot vs On-Demand price per instance type (us-east-1)", loc="left")
+    ax.grid(axis="x", visible=False)
+    ax.legend(fontsize=7.5, loc="upper left")
+    _footer(fig, "MEASURED on 2026-12-04 by make costs (read-only): On-Demand list price, Spot price history"
+                 " averaged over the zones, us-east-1.")
+    fig.tight_layout(rect=(0, 0.05, 1, 1))
+    fig.savefig(out / "a0-spot-vs-on-demand-prices.png")
+    plt.close(fig)
+
+
 def plot_projection(projection, out, plt):
     fig, ax = plt.subplots(figsize=(7.5, 2.6))
     names = [r["scenario"] for r in projection]
@@ -630,6 +654,8 @@ def run_session(data, out):
         plot_traffic(rows, records, day, out, plt)
     if "a4" in figures and cost:
         plot_costs(cost, out, plt)
+    if "a0" in figures:
+        plot_prices(read_csv(data / meta["prices"]), out, plt)
     if "a5" in figures:
         plot_projection(read_csv(data / meta["projection"]), out, plt)
     if "a6" in figures and hpa:

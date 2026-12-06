@@ -1,0 +1,110 @@
+./scripts/10-create-cluster.sh
+1/3 Karpenter CloudFormation stack: IAM roles, interruption SQS queue, EventBridge rules...
+
+Waiting for changeset to be created..
+Waiting for stack create/update to complete
+Successfully created/updated stack - Karpenter-spotguard
+2/3 Creating the EKS cluster (15 to 20 min)...
+2026-12-05 11:27:50 [ℹ]  eksctl version 0.232.0
+2026-12-05 11:27:50 [ℹ]  using region us-east-1
+2026-12-05 11:27:52 [ℹ]  setting availability zones to [us-east-1f us-east-1a]
+2026-12-05 11:27:52 [ℹ]  subnets for us-east-1f - public:192.168.0.0/19 private:192.168.64.0/19
+2026-12-05 11:27:52 [ℹ]  subnets for us-east-1a - public:192.168.32.0/19 private:192.168.96.0/19
+2026-12-05 11:27:52 [ℹ]  nodegroup "system-od" will use "" [AmazonLinux2023/1.36]
+2026-12-05 11:27:52 [!]  Auto Mode will be enabled by default in an upcoming release of eksctl. This means managed node groups and managed networking add-ons will no longer be created by default. To maintain current behavior, explicitly set 'autoModeConfig.enabled: false' in your cluster configuration. Learn more: https://eksctl.io/usage/auto-mode/
+2026-12-05 11:27:52 [ℹ]  using Kubernetes version 1.36
+2026-12-05 11:27:52 [ℹ]  creating EKS cluster "spotguard" in "us-east-1" region with managed nodes
+2026-12-05 11:27:52 [ℹ]  1 nodegroup (system-od) was included (based on the include/exclude rules)
+2026-12-05 11:27:52 [ℹ]  will create a CloudFormation stack for cluster itself and 1 managed nodegroup stack(s)
+2026-12-05 11:27:52 [ℹ]  if you encounter any issues, check CloudFormation console or try 'eksctl utils describe-stacks --region=us-east-1 --cluster=spotguard'
+2026-12-05 11:27:52 [ℹ]  Kubernetes API endpoint access will use default of {publicAccess=true, privateAccess=false} for cluster "spotguard" in "us-east-1"
+2026-12-05 11:27:52 [ℹ]  CloudWatch logging will not be enabled for cluster "spotguard" in "us-east-1"
+2026-12-05 11:27:52 [ℹ]  you can enable it with 'eksctl utils update-cluster-logging --enable-types={SPECIFY-YOUR-LOG-TYPES-HERE (e.g. all)} --region=us-east-1 --cluster=spotguard'
+2026-12-05 11:27:52 [ℹ]  default addons kube-proxy, coredns, vpc-cni were not specified, will install them as EKS addons
+2026-12-05 11:27:52 [ℹ]  
+2 sequential tasks: { create cluster control plane "spotguard", 
+    2 sequential sub-tasks: { 
+        6 sequential sub-tasks: { 
+            1 task: { create addons },
+            wait for control plane to become ready,
+            associate IAM OIDC provider,
+            no tasks,
+            update VPC CNI to use IRSA if required,
+            create IAM identity mappings,
+        },
+        create managed nodegroup "system-od",
+    } 
+}
+2026-12-05 11:27:52 [ℹ]  building cluster stack "eksctl-spotguard-cluster"
+2026-12-05 11:27:54 [ℹ]  deploying stack "eksctl-spotguard-cluster"
+2026-12-05 11:28:23 [ℹ]  waiting for CloudFormation stack "eksctl-spotguard-cluster"
+2026-12-05 11:28:52 [ℹ]  waiting for CloudFormation stack "eksctl-spotguard-cluster"
+2026-12-05 11:29:51 [ℹ]  waiting for CloudFormation stack "eksctl-spotguard-cluster"
+2026-12-05 11:30:50 [ℹ]  waiting for CloudFormation stack "eksctl-spotguard-cluster"
+2026-12-05 11:31:49 [ℹ]  waiting for CloudFormation stack "eksctl-spotguard-cluster"
+2026-12-05 11:32:48 [ℹ]  waiting for CloudFormation stack "eksctl-spotguard-cluster"
+2026-12-05 11:33:46 [ℹ]  waiting for CloudFormation stack "eksctl-spotguard-cluster"
+2026-12-05 11:34:46 [ℹ]  waiting for CloudFormation stack "eksctl-spotguard-cluster"
+2026-12-05 11:35:45 [ℹ]  waiting for CloudFormation stack "eksctl-spotguard-cluster"
+2026-12-05 11:36:44 [ℹ]  waiting for CloudFormation stack "eksctl-spotguard-cluster"
+2026-12-05 11:37:42 [ℹ]  waiting for CloudFormation stack "eksctl-spotguard-cluster"
+2026-12-05 11:37:52 [ℹ]  creating addon: eks-pod-identity-agent
+2026-12-05 11:37:53 [ℹ]  successfully created addon: eks-pod-identity-agent
+2026-12-05 11:37:56 [ℹ]  creating addon: kube-proxy
+2026-12-05 11:37:57 [ℹ]  successfully created addon: kube-proxy
+2026-12-05 11:37:59 [ℹ]  creating addon: coredns
+2026-12-05 11:38:00 [ℹ]  successfully created addon: coredns
+2026-12-05 11:38:03 [!]  recommended policies were found for "vpc-cni" addon, but since OIDC is disabled on the cluster, eksctl cannot configure the requested permissions; the recommended way to provide IAM permissions for "vpc-cni" addon is via pod identity associations; after addon creation is completed, add all recommended policies to the config file, under `addon.PodIdentityAssociations`, and run `eksctl update addon`
+2026-12-05 11:38:03 [ℹ]  creating addon: vpc-cni
+2026-12-05 11:38:04 [ℹ]  successfully created addon: vpc-cni
+2026-12-05 11:40:06 [ℹ]  addon "vpc-cni" active
+2026-12-05 11:40:11 [ℹ]  deploying stack "eksctl-spotguard-addon-vpc-cni"
+2026-12-05 11:40:12 [ℹ]  waiting for CloudFormation stack "eksctl-spotguard-addon-vpc-cni"
+2026-12-05 11:40:41 [ℹ]  waiting for CloudFormation stack "eksctl-spotguard-addon-vpc-cni"
+2026-12-05 11:40:42 [ℹ]  updating addon
+2026-12-05 11:40:55 [ℹ]  addon "vpc-cni" active
+2026-12-05 11:40:58 [ℹ]  checking arn arn:aws:iam::************:role/KarpenterNodeRole-spotguard against entries in the auth ConfigMap
+2026-12-05 11:40:58 [ℹ]  adding identity "arn:aws:iam::************:role/KarpenterNodeRole-spotguard" to auth ConfigMap
+2026-12-05 11:41:00 [ℹ]  building managed nodegroup stack "eksctl-spotguard-nodegroup-system-od"
+2026-12-05 11:41:02 [ℹ]  deploying stack "eksctl-spotguard-nodegroup-system-od"
+2026-12-05 11:41:03 [ℹ]  waiting for CloudFormation stack "eksctl-spotguard-nodegroup-system-od"
+2026-12-05 11:41:33 [ℹ]  waiting for CloudFormation stack "eksctl-spotguard-nodegroup-system-od"
+2026-12-05 11:42:17 [ℹ]  waiting for CloudFormation stack "eksctl-spotguard-nodegroup-system-od"
+2026-12-05 11:43:24 [ℹ]  waiting for CloudFormation stack "eksctl-spotguard-nodegroup-system-od"
+2026-12-05 11:44:27 [ℹ]  waiting for CloudFormation stack "eksctl-spotguard-nodegroup-system-od"
+2026-12-05 11:45:42 [ℹ]  waiting for CloudFormation stack "eksctl-spotguard-nodegroup-system-od"
+2026-12-05 11:45:43 [ℹ]  waiting for the control plane to become ready
+2026-12-05 11:45:44 [✔]  saved kubeconfig as "/home/rida/.kube/config"
+2026-12-05 11:45:44 [ℹ]  no tasks
+2026-12-05 11:45:44 [✔]  all EKS cluster resources for "spotguard" have been created
+2026-12-05 11:45:46 [ℹ]  nodegroup "system-od" has 1 node(s)
+2026-12-05 11:45:46 [ℹ]  node "ip-192-168-34-244.ec2.internal" is ready
+2026-12-05 11:45:46 [ℹ]  waiting for at least 1 node(s) to become ready in "system-od"
+2026-12-05 11:45:46 [ℹ]  nodegroup "system-od" has 1 node(s)
+2026-12-05 11:45:46 [ℹ]  node "ip-192-168-34-244.ec2.internal" is ready
+2026-12-05 11:45:46 [✔]  created 1 managed nodegroup(s) in cluster "spotguard"
+2026-12-05 11:45:48 [ℹ]  creating addon: metrics-server
+2026-12-05 11:45:49 [ℹ]  successfully created addon: metrics-server
+2026-12-05 11:45:49 [ℹ]  1 task: { 
+    2 sequential sub-tasks: { 
+        create IAM role for pod identity association for service account "kube-system/karpenter",
+        create pod identity association for service account "kube-system/karpenter",
+    } }2026-12-05 11:45:50 [ℹ]  deploying stack "eksctl-spotguard-podidentityrole-kube-system-karpenter"
+2026-12-05 11:45:51 [ℹ]  waiting for CloudFormation stack "eksctl-spotguard-podidentityrole-kube-system-karpenter"
+2026-12-05 11:46:22 [ℹ]  waiting for CloudFormation stack "eksctl-spotguard-podidentityrole-kube-system-karpenter"
+2026-12-05 11:46:24 [ℹ]  created pod identity association for service account "karpenter" in namespace "kube-system"
+2026-12-05 11:46:24 [ℹ]  all tasks were completed successfully
+2026-12-05 11:46:26 [ℹ]  kubectl command should work with "/home/rida/.kube/config", try 'kubectl get nodes'
+2026-12-05 11:46:26 [✔]  EKS cluster "spotguard" in "us-east-1" region is ready
+3/3 Checks
+NAME                             STATUS   ROLES    AGE     VERSION               ROLE     CAPACITYTYPE   INSTANCE-TYPE   ZONE
+ip-192-168-34-244.ec2.internal   Ready    <none>   2m53s   v1.36.5-eks-9adbfea   system   ON_DEMAND      t3.large        us-east-1a
+NAMESPACE     NAME                             READY   STATUS    RESTARTS   AGE
+kube-system   aws-node-jjr67                   2/2     Running   0          2m56s
+kube-system   coredns-6cc956575d-8fdcn         1/1     Running   0          8m27s
+kube-system   coredns-6cc956575d-jhprz         1/1     Running   0          8m27s
+kube-system   eks-pod-identity-agent-zbksc     1/1     Running   0          2m56s
+kube-system   kube-proxy-6xk6w                 1/1     Running   0          2m56s
+kube-system   metrics-server-d8c969cfb-dwbdf   1/1     Running   0          37s
+kube-system   metrics-server-d8c969cfb-sd6cl   1/1     Running   0          37s
+Reminder: the cluster is billing. End the session with ./scripts/99-cleanup.sh

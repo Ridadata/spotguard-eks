@@ -78,8 +78,11 @@ Windows working copy (`/mnt/c/...`): then run git from Windows only.
 - `docs/` — architecture, setup, runbook, testing, RESULTS, cost analysis, troubleshooting, deliverables, audit, journal;
   `analysis-s1.md`, `analysis-s2.md` (+ campaign comparison), `sessions.md`; `data/s1/`, `data/s2/` (ID-free
   measured datasets), `data/campaign/` and `figures/{s1,s2,campaign}/` (generated, 300 dpi).
-- Raw session exports with account IDs (events, Karpenter and eksctl logs) stay in `results/` and its archive:
-  never commit them; only ID-free files go to `docs/data/`.
+- Raw session exports with account IDs (events, Karpenter and eksctl logs) stay in `results/` and its archive.
+  Only **masked copies** go to Git, in `docs/data/<session>/raw/exports/`: every 12-digit account ID becomes
+  `************` and the EKS endpoint/OIDC hashes become `<cluster-hash>`. Rescan before committing.
+- Screenshots go to `docs/figures/<session>/screenshots/`. Check each one for the account ID first (AWS console
+  top bar, `sts` output, ECR URLs) and black it out.
 
 ## Invariants (keep them consistent across code and docs)
 

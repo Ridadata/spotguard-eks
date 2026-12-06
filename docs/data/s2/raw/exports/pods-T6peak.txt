@@ -1,0 +1,17 @@
+NAME                         READY   STATUS    RESTARTS   AGE     IP               NODE                             NOMINATED NODE   READINESS GATES
+load-6c9c6cb46c-5zlz4        1/1     Running   0          11m     192.168.25.9     ip-192-168-31-90.ec2.internal    <none>           <none>
+load-6c9c6cb46c-9t85r        1/1     Running   0          11m     192.168.22.20    ip-192-168-31-90.ec2.internal    <none>           <none>
+load-6c9c6cb46c-n22lj        1/1     Running   0          11m     192.168.25.249   ip-192-168-31-90.ec2.internal    <none>           <none>
+load-6c9c6cb46c-r58hz        1/1     Running   0          11m     192.168.7.44     ip-192-168-31-90.ec2.internal    <none>           <none>
+prober                       1/1     Running   0          30m     192.168.19.19    ip-192-168-31-90.ec2.internal    <none>           <none>
+spot-demo-685b6c55cf-5kj5x   1/1     Running   0          30m     192.168.34.233   ip-192-168-40-38.ec2.internal    <none>           <none>
+spot-demo-685b6c55cf-66zxm   1/1     Running   0          30m     192.168.55.163   ip-192-168-40-38.ec2.internal    <none>           <none>
+spot-demo-685b6c55cf-7zn4w   1/1     Running   0          9m26s   192.168.56.34    ip-192-168-42-220.ec2.internal   <none>           <none>
+spot-demo-685b6c55cf-hbl4j   1/1     Running   0          10m     192.168.20.62    ip-192-168-27-46.ec2.internal    <none>           <none>
+spot-demo-685b6c55cf-jfg72   0/1     Pending   0          9m26s   <none>           <none>                           <none>           <none>
+spot-demo-685b6c55cf-jl56n   1/1     Running   0          10m     192.168.57.233   ip-192-168-42-220.ec2.internal   <none>           <none>
+spot-demo-685b6c55cf-l64cd   1/1     Running   0          11m     192.168.18.219   ip-192-168-27-46.ec2.internal    <none>           <none>
+spot-demo-685b6c55cf-pc6rz   0/1     Pending   0          9m26s   <none>           <none>                           <none>           <none>
+spot-demo-685b6c55cf-pghmb   1/1     Running   0          10m     192.168.29.42    ip-192-168-27-46.ec2.internal    <none>           <none>
+spot-demo-685b6c55cf-vbjh5   1/1     Running   0          10m     192.168.48.82    ip-192-168-42-220.ec2.internal   <none>           <none>
+spot-demo-685b6c55cf-z9jnh   1/1     Running   0          30m     192.168.61.110   ip-192-168-40-38.ec2.internal    <none>           <none>

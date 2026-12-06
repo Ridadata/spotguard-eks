@@ -1,6 +1,7 @@
 """scripts/analyze_session.py: parsing, availability windows, milestone durations and the cost split,
 plus regression checks that the committed Session 1 and Session 2 datasets still give the published results."""
 import datetime as dt
+import json
 import unittest
 
 from _helpers import ROOT, load_module
@@ -74,6 +75,17 @@ class Session1RegressionTest(unittest.TestCase):
         spot = an.value_at(panels["Karpenter node cost ($/h)"]["series"][0], when)
         od = an.value_at(panels["Same capacity at On-Demand price ($/h)"]["series"][0], when)
         self.assertAlmostEqual(100 * (1 - spot / od), 67.6, places=1)
+
+    def test_price_chart_input(self):
+        """Figure a0: every price row is complete and its saving matches the published 57-69 % range."""
+        meta = json.loads((DATA / "meta.json").read_text(encoding="utf-8"))
+        rows = an.read_csv(DATA / meta["prices"])
+        self.assertEqual(len(rows), 10)
+        for r in rows:
+            with self.subTest(type=r["instance_type"]):
+                od, spot = float(r["on_demand_usd_h"]), float(r["spot_avg_usd_h"])
+                self.assertAlmostEqual(100 * (1 - spot / od), float(r["saving_avg_pct"]), delta=0.6)
+                self.assertTrue(57 <= float(r["saving_avg_pct"]) <= 69)
 
 
 

@@ -1,0 +1,13 @@
+./scripts/fis-interrupt.sh
+t0=2026-12-05T12:09:05Z — FIS experiment EXP23UkUcB6H2jYMt6e started
+12:09:12 FIS state: initiating
+12:09:25 FIS state: running
+12:09:36 FIS state: completed
+----------------------------------------
+|             GetExperiment            |
++------------------------+-------------+
+|         reason         |   status    |
++------------------------+-------------+
+|  Experiment completed. |  completed  |
++------------------------+-------------+
+Report:  ./scripts/availability-report.sh 2026-12-05T12:09:05Z

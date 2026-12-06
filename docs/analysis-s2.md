@@ -13,7 +13,9 @@ triggered by the project. Data classes as in [analysis-s1.md](analysis-s1.md): *
 | Curated milestones, each row citing its raw source; `meta.json` (day, markers, files) | [`data/s2/`](data/s2/) | yes |
 | Derived tables (generated) | [`data/s2/derived/`](data/s2/derived/), [`data/campaign/`](data/campaign/) | yes |
 | Figures (300 dpi PNG, generated) | [`figures/s2/`](figures/s2/), [`figures/campaign/`](figures/campaign/) | yes |
-| Kubernetes events, full Karpenter controller log, eksctl and session logs | `results/s2/` and `results/archive/S2-2026-12-06.tar.gz` (+ `.SHA256SUMS`) | **no**: they contain the account ID |
+| Live screenshots taken during the session (terminal panes, Grafana, app, consoles after cleanup) | [`figures/s2/screenshots/`](figures/s2/screenshots/) | yes (account ID blacked out in the console capture) |
+| Kubernetes events, full Karpenter controller log, eksctl and session logs, NodeClaim/node/pod/HPA captures | [`data/s2/raw/exports/`](data/s2/raw/exports/) | yes, **masked** (account IDs → `************`) |
+| The same files unmasked | `results/s2/` and `results/archive/S2-2026-12-06.tar.gz` (+ `.SHA256SUMS`) | **no**: they contain the account ID |
 
 `make analyze` regenerates every figure and derived table, offline. `tests/test_analyze_session.py` checks
 that both datasets still give the published values.
@@ -29,8 +31,20 @@ that both datasets still give the published values.
 | [`campaign/c1-availability-all-interruptions.png`](figures/campaign/c1-availability-all-interruptions.png) | Failed requests and availability for all 6 interruption runs, same 300 s window | CALCULATED from MEASURED |
 | [`campaign/c2-milestones-all-interruptions.png`](figures/campaign/c2-milestones-all-interruptions.png) | t0 → t1 → t2 → t3 and t4 for all 6 runs, with the EC2 reclaim deadline for T3 and R1 | MEASURED timestamps, CALCULATED durations |
 
-The operator's live Grafana screenshots and screen recordings stay outside Git and are not a data source:
-every number here comes from the exported files.
+**Live screenshots (operator, during the session),** in [`figures/s2/screenshots/`](figures/s2/screenshots/).
+They illustrate; every number above comes from the exported files.
+
+| File | What it shows | When (UTC) |
+|---|---|---|
+| `01-t1-provisioning-terminal-panes.png` | 4 panes: Spot nodes joining, probe `OK … capacity=spot`, Karpenter `launched` / `initialized` | 01:05 (T1) |
+| `02-app-page-served-by-spot-pod.png` | The app page with the SPOT badge, pod, node, type, zone, NodePool | after T1 |
+| `03-…` / `04-grafana-after-t2-run3*.png` | Dashboard after T2 run 3: 2 Spot / 0 On-Demand, $0.0530/h vs $0.1698/h, 68.8 % | ~01:11 |
+| `05-…` / `06-r1-real-interruption-and-t6-scale-out-panes*.png` | **R1 live**: Karpenter `initiating delete from interruption message`, Spot replacement + On-Demand fallback, probe all `OK`, HPA 8 replicas, 2 Pending | 01:25:34–01:26:00 |
+| `07-eks-node-viewer-after-t6-return.png` | eks-node-viewer: system node + 2 Spot nodes after the return, prices per node | ~01:50 |
+| `08-grafana-whole-session-2.png` | Dashboard over the whole session (T2 run 3, T5, R1 + T6, return) | ~01:51 |
+| `09-cleanup-in-progress-system-node-only.png` | During `make cleanup`: Karpenter nodes gone, only the system node left | ~01:57 |
+| `10-cleanup-result-make-leftovers.png` | `make leftovers`: `RESULT: nothing left. ✅` | after 02:16 |
+| `11-ec2-instances-all-terminated.png`, `12-eks-no-cluster-after-cleanup.png` | EC2 (tag `project = spotguard`): all terminated; EKS: 0 clusters | 02:35 |
 
 ## 3. T1 run 2: provisioning
 

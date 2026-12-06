@@ -1,0 +1,5 @@
+./scripts/simulate-spot-interruption.sh
+t0=2026-12-05T11:54:38Z — simulated interruption of node ip-192-168-24-206.ec2.internal (instance i-09afdf4d62fc542b2)
+feecbe06-707e-401d-a2d9-60b7d828e509
+Watch:  kubectl get nodes -w  |  kubectl -n demo logs -f prober  |  Karpenter logs
+Report (once the replacement is done):  ./scripts/availability-report.sh 2026-12-05T11:54:38Z

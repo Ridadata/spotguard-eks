@@ -1,0 +1,35 @@
+./scripts/50-deploy-app.sh
+namespace/demo created
+serviceaccount/spot-demo created
+clusterrole.rbac.authorization.k8s.io/spot-demo-node-reader created
+clusterrolebinding.rbac.authorization.k8s.io/spot-demo-node-reader created
+deployment.apps/spot-demo created
+service/spot-demo created
+poddisruptionbudget.policy/spot-demo created
+podmonitor.monitoring.coreos.com/spot-demo created
+pod/prober created
+deployment.apps/inflate created
+deployment.apps/load created
+Waiting for the pods (Karpenter creates the Spot nodes: ~1 to 2 min)...
+Waiting for deployment "spot-demo" rollout to finish: 0 of 6 updated replicas are available...
+Waiting for deployment "spot-demo" rollout to finish: 1 of 6 updated replicas are available...
+Waiting for deployment "spot-demo" rollout to finish: 2 of 6 updated replicas are available...
+Waiting for deployment "spot-demo" rollout to finish: 3 of 6 updated replicas are available...
+Waiting for deployment "spot-demo" rollout to finish: 4 of 6 updated replicas are available...
+Waiting for deployment "spot-demo" rollout to finish: 5 of 6 updated replicas are available...
+deployment "spot-demo" successfully rolled out
+NAME                         READY   STATUS    RESTARTS   AGE   IP               NODE                             NOMINATED NODE   READINESS GATES
+prober                       1/1     Running   0          40s   192.168.34.117   ip-192-168-34-244.ec2.internal   <none>           <none>
+spot-demo-685b6c55cf-4cgrd   1/1     Running   0          45s   192.168.36.34    ip-192-168-37-179.ec2.internal   <none>           <none>
+spot-demo-685b6c55cf-fhl7v   1/1     Running   0          45s   192.168.13.78    ip-192-168-24-206.ec2.internal   <none>           <none>
+spot-demo-685b6c55cf-jw2dx   1/1     Running   0          45s   192.168.31.205   ip-192-168-24-206.ec2.internal   <none>           <none>
+spot-demo-685b6c55cf-tk4ck   1/1     Running   0          45s   192.168.41.141   ip-192-168-37-179.ec2.internal   <none>           <none>
+spot-demo-685b6c55cf-xgzvc   1/1     Running   0          45s   192.168.7.131    ip-192-168-24-206.ec2.internal   <none>           <none>
+spot-demo-685b6c55cf-zvklb   1/1     Running   0          45s   192.168.59.176   ip-192-168-37-179.ec2.internal   <none>           <none>
+NAME                             STATUS   ROLES    AGE     VERSION               NODEPOOL   CAPACITY-TYPE   INSTANCE-TYPE   ZONE
+ip-192-168-24-206.ec2.internal   Ready    <none>   24s     v1.36.5-eks-9adbfea   spot       spot            c5a.large       us-east-1f
+ip-192-168-34-244.ec2.internal   Ready    <none>   8m43s   v1.36.5-eks-9adbfea                              t3.large        us-east-1a
+ip-192-168-37-179.ec2.internal   Ready    <none>   27s     v1.36.5-eks-9adbfea   spot       spot            c7i.large       us-east-1a
+NAME         TYPE        CAPACITY   ZONE         NODE                             READY   AGE   IMAGEID                 ID                                      NODEPOOL   NODECLASS   DRIFTED
+spot-gc78x   c7i.large   spot       us-east-1a   ip-192-168-37-179.ec2.internal   True    51s   ami-0b930c93328e1d574   aws:///us-east-1a/i-0b276cf083a429583   spot       default     
+spot-hbklr   c5a.large   spot       us-east-1f   ip-192-168-24-206.ec2.internal   True    51s   ami-0b930c93328e1d574   aws:///us-east-1f/i-09afdf4d62fc542b2   spot       default     

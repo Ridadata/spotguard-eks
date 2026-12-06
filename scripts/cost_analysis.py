@@ -156,8 +156,10 @@ def write_chart(path, rows, region):
         return
     x = range(len(data))
     fig, ax = plt.subplots(figsize=(10, 4.5))
-    ax.bar([i - 0.2 for i in x], [r["on_demand_usd_h"] for r in data], width=0.4, label="On-Demand")
-    ax.bar([i + 0.2 for i in x], [r["spot_avg_usd_h"] for r in data], width=0.4, label="Spot (average over zones)")
+    # Report colour code: blue = Spot, orange = On-Demand (same as the analysis figures and the slides)
+    ax.bar([i - 0.2 for i in x], [r["on_demand_usd_h"] for r in data], width=0.4, color="#f47230", label="On-Demand")
+    ax.bar([i + 0.2 for i in x], [r["spot_avg_usd_h"] for r in data], width=0.4, color="#257de0",
+           label="Spot (average over zones)")
     for i, r in zip(x, data):
         ax.text(i + 0.2, r["spot_avg_usd_h"], f"-{r['saving_avg_pct']:.0f}%", ha="center", va="bottom", fontsize=8)
     ax.set_xticks(list(x))

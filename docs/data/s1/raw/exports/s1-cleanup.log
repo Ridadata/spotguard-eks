@@ -1,0 +1,70 @@
+./scripts/99-cleanup.sh
+1) Application, PDB and any LoadBalancer Service
+namespace "demo" deleted
+2) NodePools: Karpenter drains then terminates its nodes
+nodepool.karpenter.sh "on-demand" deleted
+nodepool.karpenter.sh "spot" deleted
+nodeclaim.karpenter.sh/spot-4lfls condition met
+nodeclaim.karpenter.sh/spot-jg92j condition met
+3) EC2NodeClass: Karpenter deletes its instance profile
+ec2nodeclass.karpenter.k8s.aws "default" deleted
+4) Uninstall Karpenter and the monitoring stack
+release "karpenter" uninstalled
+release "kps" uninstalled
+5) Safety net: Karpenter instances still running (by cluster tags)
+6) Instance profiles left on KarpenterNodeRole-spotguard
+7) Launch templates created by Karpenter
+8) EKS cluster, system node group and VPC (~10-15 min) — BEFORE the Karpenter stack (IAM dependencies)
+2026-12-05 12:32:30 [ℹ]  deleting EKS cluster "spotguard"
+2026-12-05 12:32:35 [ℹ]  will drain 0 unmanaged nodegroup(s) in cluster "spotguard"
+2026-12-05 12:32:39 [ℹ]  deleted 0 Fargate profile(s)
+2026-12-05 12:32:45 [✔]  kubeconfig has been updated
+2026-12-05 12:32:46 [ℹ]  cleaning up AWS load balancers created by Kubernetes objects of Kind Service, Ingress, or Gateway
+2026-12-05 12:33:10 [ℹ]  
+5 sequential tasks: { delete nodegroup "system-od", delete IAM OIDC provider, delete addon IAM "eksctl-spotguard-addon-vpc-cni", deleting IAM resources stack "eksctl-spotguard-podidentityrole-kube-system-karpenter", delete cluster control plane "spotguard" 
+}
+2026-12-05 12:33:12 [ℹ]  will delete stack "eksctl-spotguard-nodegroup-system-od"
+2026-12-05 12:33:12 [ℹ]  waiting for stack "eksctl-spotguard-nodegroup-system-od" to get deleted
+2026-12-05 12:33:13 [ℹ]  waiting for CloudFormation stack "eksctl-spotguard-nodegroup-system-od"
+2026-12-05 12:33:43 [ℹ]  waiting for CloudFormation stack "eksctl-spotguard-nodegroup-system-od"
+2026-12-05 12:34:30 [ℹ]  waiting for CloudFormation stack "eksctl-spotguard-nodegroup-system-od"
+2026-12-05 12:35:19 [ℹ]  waiting for CloudFormation stack "eksctl-spotguard-nodegroup-system-od"
+2026-12-05 12:36:05 [ℹ]  waiting for CloudFormation stack "eksctl-spotguard-nodegroup-system-od"
+2026-12-05 12:37:29 [ℹ]  waiting for CloudFormation stack "eksctl-spotguard-nodegroup-system-od"
+2026-12-05 12:38:26 [ℹ]  waiting for CloudFormation stack "eksctl-spotguard-nodegroup-system-od"
+2026-12-05 12:39:57 [ℹ]  waiting for CloudFormation stack "eksctl-spotguard-nodegroup-system-od"
+2026-12-05 12:41:18 [ℹ]  waiting for CloudFormation stack "eksctl-spotguard-nodegroup-system-od"
+2026-12-05 12:42:57 [ℹ]  waiting for CloudFormation stack "eksctl-spotguard-nodegroup-system-od"
+2026-12-05 12:43:00 [ℹ]  will delete stack "eksctl-spotguard-addon-vpc-cni"
+2026-12-05 12:43:00 [ℹ]  waiting for stack "eksctl-spotguard-addon-vpc-cni" to get deleted
+2026-12-05 12:43:01 [ℹ]  waiting for CloudFormation stack "eksctl-spotguard-addon-vpc-cni"
+2026-12-05 12:43:31 [ℹ]  waiting for CloudFormation stack "eksctl-spotguard-addon-vpc-cni"
+2026-12-05 12:43:32 [ℹ]  will delete stack "eksctl-spotguard-podidentityrole-kube-system-karpenter"
+2026-12-05 12:43:32 [ℹ]  waiting for stack "eksctl-spotguard-podidentityrole-kube-system-karpenter" to get deleted
+2026-12-05 12:43:32 [ℹ]  waiting for CloudFormation stack "eksctl-spotguard-podidentityrole-kube-system-karpenter"
+2026-12-05 12:44:03 [ℹ]  waiting for CloudFormation stack "eksctl-spotguard-podidentityrole-kube-system-karpenter"
+2026-12-05 12:44:05 [ℹ]  will delete stack "eksctl-spotguard-cluster"
+2026-12-05 12:44:05 [ℹ]  waiting for stack "eksctl-spotguard-cluster" to get deleted
+2026-12-05 12:44:06 [ℹ]  waiting for CloudFormation stack "eksctl-spotguard-cluster"
+2026-12-05 12:44:36 [ℹ]  waiting for CloudFormation stack "eksctl-spotguard-cluster"
+2026-12-05 12:45:13 [ℹ]  waiting for CloudFormation stack "eksctl-spotguard-cluster"
+2026-12-05 12:46:37 [ℹ]  waiting for CloudFormation stack "eksctl-spotguard-cluster"
+2026-12-05 12:46:39 [✔]  all cluster resources were deleted
+9) Karpenter CloudFormation stack (node role, policies, SQS queue, EventBridge rules)
+11) Final check (read-only)
+OK EKS cluster spotguard
+OK EC2 instances of the cluster
+OK EC2 instances tagged project
+OK EBS volumes of the cluster
+OK EBS volumes tagged project
+OK Load balancers of the cluster
+OK NAT gateways (eksctl VPC)
+OK Elastic IPs (eksctl VPC)
+OK eksctl VPC
+OK CloudFormation stacks
+OK SQS queue spotguard
+OK Karpenter launch templates
+OK Instance profiles of node role
+OK Running FIS experiments
+-- Info (not counted): active instances in the region, all projects of the account: 0
+RESULT: nothing left. ✅
