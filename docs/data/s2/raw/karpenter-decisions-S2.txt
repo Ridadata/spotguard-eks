@@ -1,0 +1,53 @@
+# ID-free extract of the Karpenter controller log, Session 2 (2026-12-06, UTC). Fields: time | message | NodeClaim | detail
+2026-12-06T01:04:18.269Z | found provisionable pod(s) |  | 
+2026-12-06T01:04:18.273Z | computed new nodeclaim(s) to fit pod(s) |  | 
+2026-12-06T01:04:21.891Z | launched nodeclaim | spot-g8d5m | c5.large spot us-east-1c
+2026-12-06T01:04:21.902Z | launched nodeclaim | spot-pgl22 | c5a.large spot us-east-1f
+2026-12-06T01:04:42.259Z | registered nodeclaim | spot-g8d5m | 
+2026-12-06T01:04:43.933Z | registered nodeclaim | spot-pgl22 | 
+2026-12-06T01:04:56.988Z | initialized nodeclaim | spot-pgl22 | 
+2026-12-06T01:04:57.093Z | initialized nodeclaim | spot-g8d5m | 
+2026-12-06T01:09:20.779Z | initiating delete from interruption message | spot-pgl22 | messageKind=spot_interrupted action=CordonAndDrain node=ip-192-168-14-250.ec2.internal
+2026-12-06T01:09:20.816Z | tainted node | spot-pgl22 | 
+2026-12-06T01:09:22.068Z | found provisionable pod(s) |  | 
+2026-12-06T01:09:22.068Z | computed new nodeclaim(s) to fit pod(s) |  | 
+2026-12-06T01:09:25.330Z | launched nodeclaim | spot-87g52 | c7i-flex.large spot us-east-1f
+2026-12-06T01:09:42.131Z | registered nodeclaim | spot-87g52 | 
+2026-12-06T01:09:52.056Z | initialized nodeclaim | spot-87g52 | 
+2026-12-06T01:10:37.582Z | deleted node | spot-pgl22 | 
+2026-12-06T01:10:37.827Z | deleted nodeclaim | spot-pgl22 | 
+2026-12-06T01:17:10.813Z | found provisionable pod(s) |  | 
+2026-12-06T01:17:10.813Z | computed new nodeclaim(s) to fit pod(s) |  | 
+2026-12-06T01:17:14.006Z | launched nodeclaim | on-demand-w8k5f | c6a.large on-demand us-east-1f
+2026-12-06T01:17:32.573Z | registered nodeclaim | on-demand-w8k5f | 
+2026-12-06T01:17:46.566Z | initialized nodeclaim | on-demand-w8k5f | 
+2026-12-06T01:19:27.359Z | disrupting node(s) |  | Empty/ecf4edc3-9f02-4066-8398-7940b59fc957: delete: nodepools=[on-demand]: [ip-192-168-1-159.ec2.internal] (savings: $0.08)
+2026-12-06T01:19:27.451Z | tainted node | on-demand-w8k5f | 
+2026-12-06T01:19:57.584Z | deleted node | on-demand-w8k5f | 
+2026-12-06T01:19:57.821Z | deleted nodeclaim | on-demand-w8k5f | 
+2026-12-06T01:23:47.065Z | initiating delete from interruption message | spot-87g52 | messageKind=spot_interrupted action=CordonAndDrain node=ip-192-168-29-106.ec2.internal
+2026-12-06T01:23:47.142Z | tainted node | spot-87g52 | 
+2026-12-06T01:23:48.694Z | found provisionable pod(s) |  | 
+2026-12-06T01:23:48.694Z | computed new nodeclaim(s) to fit pod(s) |  | 
+2026-12-06T01:23:52.094Z | launched nodeclaim | spot-tdj5l | c5.large spot us-east-1f
+2026-12-06T01:23:58.528Z | found provisionable pod(s) |  | 
+2026-12-06T01:23:58.528Z | computed new nodeclaim(s) to fit pod(s) |  | 
+2026-12-06T01:24:01.683Z | launched nodeclaim | on-demand-8wgkc | c6a.large on-demand us-east-1c
+2026-12-06T01:24:10.907Z | registered nodeclaim | spot-tdj5l | 
+2026-12-06T01:24:19.811Z | registered nodeclaim | on-demand-8wgkc | 
+2026-12-06T01:24:26.674Z | initialized nodeclaim | spot-tdj5l | 
+2026-12-06T01:24:32.043Z | initialized nodeclaim | on-demand-8wgkc | 
+2026-12-06T01:25:12.777Z | deleted node | spot-87g52 | 
+2026-12-06T01:25:13.165Z | deleted nodeclaim | spot-87g52 | 
+2026-12-06T01:25:28.830Z | could not schedule pod | spot-demo-685b6c55cf-pc6rz | all available instance types exceed limits for nodepool (NodePool=spot); all available instance types exceed limits for nodepool (NodePool=on-demand)
+  ... 'could not schedule pod' logged 190 times in total, the last at 2026-12-06T01:41:09.158Z (2 Pending pods; both NodePools at their CPU limit)
+2026-12-06T01:46:39.825Z | disrupting node(s) |  | Underutilized/c52e3663-99f8-4103-a1a0-413a92e7b50e: replace: nodepools=[on-demand,spot]: [ip-192-168-42-220.ec2.internal, ip-192-168-27-46.ec2.internal] -> [1 replacement] (savings: $0.08)
+2026-12-06T01:46:42.479Z | launched nodeclaim | spot-gnsvn | c6a.large spot us-east-1f
+2026-12-06T01:47:00.288Z | registered nodeclaim | spot-gnsvn | 
+2026-12-06T01:47:11.961Z | initialized nodeclaim | spot-gnsvn | 
+2026-12-06T01:47:13.014Z | tainted node | spot-tdj5l | 
+2026-12-06T01:47:13.026Z | tainted node | on-demand-8wgkc | 
+2026-12-06T01:47:53.040Z | deleted node | spot-tdj5l | 
+2026-12-06T01:47:53.287Z | deleted nodeclaim | spot-tdj5l | 
+2026-12-06T01:48:08.581Z | deleted node | on-demand-8wgkc | 
+2026-12-06T01:48:08.822Z | deleted nodeclaim | on-demand-8wgkc | 

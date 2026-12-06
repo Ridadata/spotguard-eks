@@ -1,0 +1,2 @@
+spot-g8d5m type=c5.large capacity=spot zone=us-east-1c created=2026-12-06T01:04:18Z ready=2026-12-06T01:04:57Z
+spot-pgl22 type=c5a.large capacity=spot zone=us-east-1f created=2026-12-06T01:04:18Z ready=2026-12-06T01:04:56Z

@@ -1,0 +1,17 @@
+{
+  "session": "Session 2",
+  "day": "2026-12-06",
+  "prober": "raw/prober-S2-full.log",
+  "prometheus": "raw/prometheus-S2.json",
+  "markers": [["T1", "01:04:00"], ["T2.3", "01:09:19"], ["T5", "01:17:06"], ["", "01:19:04"], ["T6", "01:23:04"],
+              ["R1", "01:23:44"], ["", "01:35:26"]],
+  "marker_note": "T1, T2.3, T5 (inflate 1, then 0), T6 load on, R1 real interruption notice, T6 load off",
+  "cost_at": "01:16:30",
+  "t6": {
+    "hpa": "raw/prometheus-S2-hpa.json",
+    "start": "01:23:04", "load_off": "01:35:26", "end": "01:49:05", "target_pct": 60,
+    "events": [["load on", "01:23:04"], ["R1 notice", "01:23:44"], ["load off", "01:35:26"], ["scale-in", "01:41:14"],
+               ["consolidation", "01:46:39.8"]]
+  },
+  "figures": ["dashboard", "a3", "a4", "a6"]
+}

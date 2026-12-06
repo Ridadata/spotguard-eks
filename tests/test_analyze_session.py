@@ -1,5 +1,5 @@
 """scripts/analyze_session.py: parsing, availability windows, milestone durations and the cost split,
-plus a regression check that the committed Session 1 dataset still gives the published results."""
+plus regression checks that the committed Session 1 and Session 2 datasets still give the published results."""
 import datetime as dt
 import unittest
 
@@ -8,6 +8,7 @@ from _helpers import ROOT, load_module
 an = load_module("analyze_session", "scripts/analyze_session.py")
 DAY = dt.date(2026, 12, 5)
 DATA = ROOT / "docs" / "data" / "s1"
+DATA2 = ROOT / "docs" / "data" / "s2"
 
 
 class ParsingTest(unittest.TestCase):
@@ -34,6 +35,11 @@ class ComputationTest(unittest.TestCase):
         self.assertEqual((req, fails), (2, 1))
         self.assertAlmostEqual(pct, 50.0)
         self.assertEqual(an.availability(recs, an.at(DAY, "11:00:00"), an.at(DAY, "11:00:01"))[2], None)
+
+    def test_value_at_respects_max_gap(self):
+        series = {"times": [an.at(DAY, "10:00:00")], "values": [1.0]}
+        self.assertEqual(an.value_at(series, an.at(DAY, "10:00:10")), 1.0)
+        self.assertIsNone(an.value_at(series, an.at(DAY, "10:05:00"), max_gap_s=15))
 
     def test_cost_split(self):
         prices = [{"item": "a", "usd_per_hour": "0.1"}, {"item": "b", "usd_per_hour": "0.1"}]
@@ -68,6 +74,54 @@ class Session1RegressionTest(unittest.TestCase):
         spot = an.value_at(panels["Karpenter node cost ($/h)"]["series"][0], when)
         od = an.value_at(panels["Same capacity at On-Demand price ($/h)"]["series"][0], when)
         self.assertAlmostEqual(100 * (1 - spot / od), 67.6, places=1)
+
+
+
+class Session2RegressionTest(unittest.TestCase):
+    """Session 2: T2 run 3, the genuine AWS interruption R1 (during T6) and the T6 autoscaling run."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.meta, cls.day, cls.records, cls.rows, cls.panels, metrics = an.load_session(DATA2)
+        cls.m = {m["test"]: m for m in metrics}
+
+    def test_t2_run3(self):
+        m = self.m["T2 run 3"]
+        self.assertEqual((m["window_failures"], m["reported_requests"]), (0, 625))
+        self.assertAlmostEqual(m["replacement_ready_s"], 33.1, places=1)
+        self.assertFalse(an.real_notice(m))  # simulated message: no EC2 reclaim behind it
+
+    def test_real_interruption(self):
+        m = self.m["R1"]
+        self.assertTrue(an.real_notice(m))
+        self.assertIsNone(m["reported_requests"])  # no report was run in the middle of T6
+        self.assertEqual(m["window_failures"], 0)
+        self.assertAlmostEqual(m["detection_s"], 3.1, places=1)
+        self.assertAlmostEqual(m["replacement_ready_s"], 42.7, places=1)
+        self.assertLess(m["old_node_gone_s"], 120)  # drained before EC2's reclaim
+
+    def test_t6_summary(self):
+        t6 = self.meta["t6"]
+        s = an.t6_summary(an.load_hpa(DATA2 / t6["hpa"]), self.panels, self.records,
+                          an.at(self.day, t6["start"]), an.at(self.day, t6["end"]))
+        self.assertEqual((s["max_desired_replicas"], s["max_on_demand_nodes"], s["failures"]), (11, 1, 0))
+        self.assertGreater(s["requests"], 2500)
+
+    def test_application_saving(self):
+        panels = {p["title"]: p for p in self.panels}
+        when = an.at(self.day, self.meta["cost_at"])
+        spot = an.value_at(panels["Karpenter node cost ($/h)"]["series"][0], when)
+        od = an.value_at(panels["Same capacity at On-Demand price ($/h)"]["series"][0], when)
+        self.assertAlmostEqual(100 * (1 - spot / od), 68.8, places=1)
+
+
+class CampaignTest(unittest.TestCase):
+    def test_t2_repeatability(self):
+        metrics = an.load_session(DATA)[5] + an.load_session(DATA2)[5]
+        rows = {r["milestone"]: r for r in an.campaign_t2(metrics)}
+        self.assertEqual(rows["replacement_ready_s"]["runs"], 3)
+        self.assertAlmostEqual(rows["replacement_ready_s"]["mean"], 38.5, places=1)
+        self.assertEqual(rows["pods_restored_s"]["max"], 59.0)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,41 @@
+01:22:11 spot-87g52   c7i-flex.large   spot   us-east-1f   ip-192-168-29-106.ec2.internal   True   12m
+01:22:11 spot-g8d5m   c5.large         spot   us-east-1c   ip-192-168-40-38.ec2.internal    True   17m
+01:23:48 spot-87g52   c7i-flex.large   spot   us-east-1f   ip-192-168-29-106.ec2.internal   True   14m
+01:23:48 spot-87g52   c7i-flex.large   spot   us-east-1f   ip-192-168-29-106.ec2.internal   True   14m
+01:23:48 spot-87g52   c7i-flex.large   spot   us-east-1f   ip-192-168-29-106.ec2.internal   True   14m
+01:23:51 spot-tdj5l                                                                                0s
+01:23:51 spot-tdj5l                                                                         Unknown   0s
+01:23:51 spot-tdj5l                                                                         Unknown   0s
+01:23:52 spot-tdj5l   c5.large         spot   us-east-1f                                    Unknown   4s
+01:23:52 spot-tdj5l   c5.large         spot   us-east-1f                                    Unknown   4s
+01:23:59 on-demand-8wgkc                                                                                   0s
+01:23:59 on-demand-8wgkc                                                                         Unknown   0s
+01:23:59 on-demand-8wgkc                                                                         Unknown   0s
+01:24:02 on-demand-8wgkc   c6a.large        on-demand   us-east-1c                                    Unknown   3s
+01:24:02 on-demand-8wgkc   c6a.large        on-demand   us-east-1c                                    Unknown   3s
+01:24:11 spot-tdj5l        c5.large         spot        us-east-1f   ip-192-168-27-46.ec2.internal    Unknown   22s
+01:24:13 spot-tdj5l        c5.large         spot        us-east-1f   ip-192-168-27-46.ec2.internal    Unknown   24s
+01:24:21 on-demand-8wgkc   c6a.large        on-demand   us-east-1c   ip-192-168-42-220.ec2.internal   Unknown   21s
+01:24:22 on-demand-8wgkc   c6a.large        on-demand   us-east-1c   ip-192-168-42-220.ec2.internal   Unknown   23s
+01:24:23 spot-tdj5l        c5.large         spot        us-east-1f   ip-192-168-27-46.ec2.internal    Unknown   34s
+01:24:23 spot-tdj5l        c5.large         spot        us-east-1f   ip-192-168-27-46.ec2.internal    Unknown   34s
+01:24:24 spot-tdj5l        c5.large         spot        us-east-1f   ip-192-168-27-46.ec2.internal    Unknown   35s
+01:24:28 spot-tdj5l        c5.large         spot        us-east-1f   ip-192-168-27-46.ec2.internal    True      38s
+01:24:30 spot-87g52        c7i-flex.large   spot        us-east-1f   ip-192-168-29-106.ec2.internal   True      15m
+01:24:31 on-demand-8wgkc   c6a.large        on-demand   us-east-1c   ip-192-168-42-220.ec2.internal   Unknown   33s
+01:24:31 on-demand-8wgkc   c6a.large        on-demand   us-east-1c   ip-192-168-42-220.ec2.internal   Unknown   33s
+01:24:32 on-demand-8wgkc   c6a.large        on-demand   us-east-1c   ip-192-168-42-220.ec2.internal   True      34s
+01:24:41 spot-87g52        c7i-flex.large   spot        us-east-1f   ip-192-168-29-106.ec2.internal   True      15m
+01:24:51 spot-87g52        c7i-flex.large   spot        us-east-1f   ip-192-168-29-106.ec2.internal   True      15m
+01:25:14 spot-87g52        c7i-flex.large   spot        us-east-1f   ip-192-168-29-106.ec2.internal   True      15m
+01:25:23 spot-tdj5l        c5.large         spot        us-east-1f   ip-192-168-27-46.ec2.internal    True      94s
+01:25:27 on-demand-8wgkc   c6a.large        on-demand   us-east-1c   ip-192-168-42-220.ec2.internal   True      89s
+01:26:27 on-demand-8wgkc   c6a.large        on-demand   us-east-1c   ip-192-168-42-220.ec2.internal   True      2m29s
+01:33:53 spot-tdj5l        c5.large         spot        us-east-1f   ip-192-168-27-46.ec2.internal    True      10m
+01:34:03 on-demand-8wgkc   c6a.large        on-demand   us-east-1c   ip-192-168-42-220.ec2.internal   True      10m
+01:41:14 on-demand-8wgkc   c6a.large        on-demand   us-east-1c   ip-192-168-42-220.ec2.internal   True      17m
+01:41:14 spot-tdj5l        c5.large         spot        us-east-1f   ip-192-168-27-46.ec2.internal    True      17m
+01:41:14 on-demand-8wgkc   c6a.large        on-demand   us-east-1c   ip-192-168-42-220.ec2.internal   True      17m
+01:41:14 spot-tdj5l        c5.large         spot        us-east-1f   ip-192-168-27-46.ec2.internal    True      17m
+01:42:14 on-demand-8wgkc   c6a.large        on-demand   us-east-1c   ip-192-168-42-220.ec2.internal   True      18m
+01:42:14 spot-tdj5l        c5.large         spot        us-east-1f   ip-192-168-27-46.ec2.internal    True      18m

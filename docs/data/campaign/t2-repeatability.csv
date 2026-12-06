@@ -1,0 +1,5 @@
+milestone,runs,mean,min,max
+detection_s,3,2.2,1.8,2.7
+replacement_ready_s,3,38.5,33.1,41.2
+pods_restored_s,3,55.3,48.0,59.0
+old_node_gone_s,3,86.0,78.6,92.4

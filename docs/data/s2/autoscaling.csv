@@ -1,0 +1,17 @@
+test,time,event,hpa_desired,ready_pods,pending_pods,spot_nodes,on_demand_nodes,source
+T6,01:22:06,HPA applied (min 6 max 12 target 60 % CPU),6,6,0,2,0,raw/T6-poll.log
+T6,01:23:04,load scaled to 4,6,6,0,2,0,raw/T6-poll.log
+T6,01:23:41,CPU 65 % above the 60 % target,6,6,0,2,0,raw/watch-hpa-T6.log
+T6,01:23:44,R1 real Spot interruption notice (spot-87g52),6,6,0,2,0,raw/R1-timeline.txt
+T6,01:23:57,scale-out 6 to 8,8,,,,,raw/watch-pods-T6.log
+T6,01:24:01.7,On-Demand fallback launched (spot NodePool at 4 of 4 vCPU),8,,,,,raw/karpenter-decisions-S2.txt
+T6,01:25:00,8 pods Ready,8,8,0,3,1,raw/T6-poll.log
+T6,01:25:27,scale-out 8 to 11,11,,,,,raw/watch-pods-T6.log
+T6,01:25:28.8,guardrail: both NodePools at their CPU limit (2 pods Pending),11,,2,,,raw/karpenter-decisions-S2.txt
+T6,01:26:08,steady under load,11,9,2,2,1,raw/T6-poll.log
+T6,01:35:26,load scaled to 0,11,9,2,2,1,raw/T6-poll.log
+T6,01:41:14,scale-in 11 to 6 (after the 300 s stabilization window),6,,,,,raw/watch-pods-T6.log
+T6,01:42:07,6 pods Ready,6,6,0,2,1,raw/T6-poll.log
+T6,01:46:39.8,consolidation decision: replace 2 nodes (1 Spot + 1 On-Demand) with 1 Spot,6,6,0,2,1,raw/karpenter-decisions-S2.txt
+T6,01:47:12.0,new Spot node Ready (spot-gnsvn c6a.large),6,6,0,3,1,raw/karpenter-decisions-S2.txt
+T6,01:48:08.8,On-Demand fallback node deleted,6,6,0,2,0,raw/karpenter-decisions-S2.txt

@@ -104,6 +104,11 @@ kubectl -n demo get hpa spot-demo -w                  # CPU > 60 %: replicas go 
 - **Stop:** `kubectl -n demo scale deploy/load --replicas=0`. After the HPA stabilisation window (~5 min),
   replicas go down and consolidation removes the extra nodes. Then restore:
   `kubectl delete -f k8s/70-hpa.yaml && kubectl -n demo scale deploy/spot-demo --replicas=6`.
+- **Observed (Session 2):** as expected, with two refinements ([analysis-s2.md §7](analysis-s2.md)).
+  - The HPA stopped at **11**, not 12: Pending pods count as 0 % CPU for scale-up.
+  - The return took about 13 minutes after the load stopped: 6 minutes of HPA stabilisation, then a
+    multi-node consolidation (Spot + On-Demand → 1 Spot) about 5 minutes later. Budget about 15 minutes for
+    the return, not 8.
 
 ## Optional comparison: EKS managed Spot node group (no Karpenter)
 

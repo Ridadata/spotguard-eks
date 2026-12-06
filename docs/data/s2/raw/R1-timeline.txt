@@ -1,0 +1,14 @@
+R1 (real AWS Spot interruption during T6) - target spot-87g52 c7i-flex.large spot us-east-1f (ip-192-168-29-106)
+t0 = notice                 01:23:44Z  EC2 Spot request status update (raw/R1-ec2-evidence.txt)
+t1 delete+taint (Karpenter) 01:23:47.1Z (+3.1 s)  messageKind spot_interrupted (raw/karpenter-decisions-S2.txt)
+replacement launched        01:23:52.1Z (+8 s)  spot-tdj5l c5.large spot us-east-1f (ip-192-168-27-46)
+HPA scale-out 6 -> 8        01:23:57Z   (pods created; raw/watch-pods-T6.log) - T6 load had started at 01:23:04
+fallback launched           01:24:01.7Z (+18 s) on-demand-8wgkc c6a.large on-demand us-east-1c (ip-192-168-42-220)
+                            spot NodePool full: spot-g8d5m + spot-tdj5l = 4 of 4 vCPU (the deleting node is not counted)
+replacement registered      01:24:10.9Z (+27 s)
+t2 replacement initialized  01:24:26.7Z (+43 s)
+evictions (PDB, 1 at a time) 01:23:48, 01:24:30, 01:24:41 (raw/watch-pods-T6.log)
+t3 last displaced pod Running 01:24:43Z (+59 s)  spot-demo-...-vbjh5 on the On-Demand fallback node
+instance terminated by Karpenter 01:24:49Z (+65 s; EC2 reclaim deadline = notice + 120 s = 01:25:44)
+t4 old node deleted         01:25:12.8Z (+89 s)
+availability                no availability-report run (T6 in progress): see derived/ (fixed 300 s window from the probe log)

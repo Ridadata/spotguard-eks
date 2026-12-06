@@ -1,0 +1,3 @@
+test,run,trigger,target_node,target_type,target_zone,survivor_node,replacement_node,replacement_type,replacement_capacity,fallback_node,message_kind,t0,notice,t1,t2,t3,t4,report_end,report_requests,report_failures,report_availability_pct,source
+T2,3,SQS-simulated interruption,ip-192-168-14-250,c5a.large,us-east-1f,ip-192-168-40-38,ip-192-168-29-106,c7i-flex.large,spot,,spot_interrupted,01:09:19,01:09:19,01:09:20.8,01:09:52.1,01:10:07,01:10:37.6,01:14:40,625,0,100.00,raw/T2r3-timeline.txt
+R1,1,Real AWS Spot interruption (no capacity),ip-192-168-29-106,c7i-flex.large,us-east-1f,ip-192-168-40-38,ip-192-168-27-46,c5.large,spot,ip-192-168-42-220,spot_interrupted,01:23:44,01:23:44,01:23:47.1,01:24:26.7,01:24:43,01:25:12.8,,,,,raw/R1-timeline.txt + raw/R1-ec2-evidence.txt

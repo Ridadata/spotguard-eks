@@ -21,6 +21,40 @@ cost table and the timeline of each test. Never paste credentials, account IDs o
 
 ## Entries
 
+### 2026-12-06 — S2 T2 run 3 + T6 autoscaling — Rida (operator) + Claude Code (execution)
+
+- Start (UTC): cluster 00:32:28 → deleted, cleanup verified 02:16:18 — Duration: cluster lifetime 1:43:50
+- `make leftovers` at start: ✅ nothing left; image `spot-demo:1.0.0` reused from ECR (no `make image`)
+- Done:
+  - `make cluster` (17 min 9 s), `make monitoring` (failed once, rerun OK), `make karpenter` (44 s),
+    `make deploy` = T1 run 2 (71 s);
+  - T2 run 3 (SQS), T5 replay (`inflate` 1 → 0), T6 (HPA + 4 load clients, then return), each from a
+    steady state;
+  - live Grafana and terminal captures by the operator at each checkpoint (kept outside Git);
+  - export before deletion: Prometheus series of the 12 panels + HPA series, Karpenter log, full probe log,
+    events, NodeClaims, watch logs.
+- Measurements (copied into docs/RESULTS.md):
+  - T1 run 2: Ready in 38/39 s;
+  - T2 run 3: 100 % (625/625), replacement Ready +33 s, old node gone +79 s;
+  - **R1, a genuine AWS Spot reclaim during T6** (`instance-terminated-no-capacity`): 0 failed requests,
+    replacement Ready 43 s after the notice, old node gone at +89 s;
+  - T5 replay: fallback Ready in 41 s, removed 54 s after `inflate=0`;
+  - T6: HPA 6 → 8 → 11; NodePool limits held with 2 pods Pending for about 16 min; 2 936 requests, 0 failed;
+    back to 2 Spot / 0 On-Demand 12 min 43 s after the load stopped;
+  - savings: 68.8 % on application nodes (steady state), 47.6 % during the T6 peak.
+- Issues met and how they were solved:
+  - `make monitoring`: `failed pre-install … http2: client connection lost` (transient API-server connection
+    loss) → reran the same approved command, OK (troubleshooting.md);
+  - the T6 poll loop waited for 12 replicas, which never came (pods without metrics count as 0 % for
+    scale-up) → its 10-minute cap ended the hold; no measurement affected;
+  - an unplanned real interruption hit the T2 run 3 replacement 14 min after its launch: handled
+    automatically, analysed as R1 (analysis-s2.md §5).
+- `make cleanup` result: ✅ nothing left (01:55:34 → 02:16:18, 20 min 44 s); second `make leftovers` 5 min
+  later (02:21:22): ✅ nothing left
+- Estimated cost: ≈ $0.37 (per resource lifetime, [analysis-s2.md](analysis-s2.md) §8); real figure from Cost
+  Explorer ≥ 24 h later.
+- Cleanup verified (`make leftovers` ✅): yes
+
 ### 2026-12-05 — S1 functional tests (T1–T5) — Rida (operator) + Claude Code (execution)
 
 - Start (UTC): 11:23 (`make image`) — cluster 11:25:55 → deleted 12:49:29 — Duration: cluster lifetime 1:23:34

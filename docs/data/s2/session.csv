@@ -1,0 +1,8 @@
+phase,start,end,source
+make cluster (Karpenter stack + EKS),00:32:28,00:49:37,session log (results/, not committed)
+make monitoring (failed: transient http2 client connection lost),00:50:05,00:54:12,session log (results/, not committed)
+make monitoring (rerun of the same command),00:56:58,01:00:04,session log (results/, not committed)
+make karpenter,01:00:04,01:00:48,session log (results/, not committed)
+make deploy (T1 run 2),01:04:00,01:05:11,raw/T1-nodeclaims-times.txt
+tests T2 run 3 / T5 replay / T6 (+ R1),01:09:19,01:49:05,raw/ timelines
+exports before deletion,01:49:56,01:54:00,session log (results/, not committed)

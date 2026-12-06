@@ -8,6 +8,9 @@
 #   ./scripts/observe.sh watch NAME [SECONDS]  timestamped node / NodeClaim / pod watchers to results/watch-*-NAME.log
 #   ./scripts/observe.sh window [MIN_S]        wait until steady with no NodeClaim change for 180 s (cap 15 min)
 #   ./scripts/observe.sh stopwatch             stop the watchers
+#   ./scripts/observe.sh panes                 4 tmux panes for screen recordings: nodes | probe, Karpenter decisions, NodeClaims + HPA
+#   ./scripts/observe.sh karpenter-log         follow Karpenter's interruption / launch / consolidation decisions (one line each)
+#   ./scripts/observe.sh nchpa                 NodeClaims, HPA and Pending spot-demo pods (used by `panes`)
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 # shellcheck source=scripts/lib/common.sh
@@ -72,5 +75,25 @@ case "${1:-state}" in
     done ;;
   stopwatch)
     if pkill -f 'kubectl get (nodes|nodeclaims|pods|hpa).* -w'; then echo "watchers stopped"; else echo "no watcher running"; fi ;;
-  *) die "unknown command: $1 (state | gate | nctimes | capture NAME | watch NAME [S] | window [MIN_S] | stopwatch)" ;;
+  panes)
+    # 4 read-only panes for screen recordings: nodes | probe / Karpenter decisions | NodeClaims + HPA
+    command -v tmux >/dev/null || die "tmux is not installed"
+    me="$(realpath "$0")"
+    tmux kill-session -t spotguard 2>/dev/null || true
+    tmux new-session -d -s spotguard -e "AWS_PROFILE=${AWS_PROFILE:-ensah}" -x 220 -y 50 "kubectl get nodes ${L} -w"
+    tmux split-window -h -t spotguard "until kubectl -n demo logs -f prober --tail=3; do sleep 3; done"
+    tmux split-window -v -t spotguard "${me} karpenter-log"
+    tmux select-pane -t spotguard:0.0
+    tmux split-window -v -t spotguard "watch -n 2 '${me} nchpa'"
+    tmux attach -t spotguard ;;
+  karpenter-log)
+    until kubectl -n kube-system logs -f deploy/karpenter -c controller --tail=0 \
+      | jq -r --unbuffered 'select(.message | test("interrupt|launched|tainted|deleted node|disrupting|initialized")) | "\(.time[11:19]) \(.message) \(.NodeClaim.name // .Node.name // "")"'; do
+      sleep 3
+    done ;;
+  nchpa)
+    kubectl get nodeclaims 2>/dev/null; echo
+    kubectl -n demo get hpa 2>/dev/null
+    echo "pending spot-demo pods: $(kubectl -n demo get pods -l app=spot-demo --field-selector=status.phase=Pending --no-headers 2>/dev/null | wc -l)" ;;
+  *) die "unknown command: $1 (state | gate | nctimes | capture NAME | watch NAME [S] | window [MIN_S] | stopwatch | panes | karpenter-log | nchpa)" ;;
 esac

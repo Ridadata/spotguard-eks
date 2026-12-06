@@ -2,10 +2,12 @@
 """Offline analysis of a SpotGuard test session: no AWS call, no cluster needed.
 
 Rebuilds the 12 Grafana dashboard panels from the exported Prometheus time series and draws the comparison
-charts of the report, from the committed, ID-free dataset (docs/data/<session>/).
+charts of the report, from the committed, ID-free dataset (docs/data/<session>/, described by its meta.json).
 
 Usage:
-    python3 scripts/analyze_session.py [--data docs/data/s1] [--out docs/figures/s1] [--day 2026-12-05]
+    python3 scripts/analyze_session.py [--data docs/data/s1] [--out docs/figures/s1]
+    python3 scripts/analyze_session.py --campaign docs/data/s1 docs/data/s2 [--out docs/figures/campaign]
+                                       [--derived docs/data/campaign]
 
 Every figure and table states its data class:
     MEASURED    taken as-is from the session exports (Prometheus series, probe log, Karpenter timestamps)
@@ -25,10 +27,6 @@ WINDOW_S = 300  # fixed comparison window after t0, identical for every interrup
 LF = chr(10)    # CSV line ending: LF, so regenerated files are byte-identical to the committed ones
 PROBE_LINE = re.compile(r"^(\d{2}):(\d{2}):(\d{2}) (OK|FAIL)(.*)$")
 FIELD = re.compile(r"(\w+)=(\S+)")
-
-# Test markers drawn on the dashboard charts (UTC), as triggered in Session 1.
-MARKERS = [("T1", "11:51:13"), ("T2.1", "11:54:38"), ("T2.2", "12:01:48"), ("T3", "12:09:05"),
-           ("T4", "12:17:02"), ("T5", "12:23:27"), ("", "12:24:49")]
 
 # Reference palette (dataviz skill, light mode, validated): fixed slot order, never cycled.
 BLUE, ORANGE, AQUA, YELLOW = "#257de0", "#f47230", "#00b894", "#f2a600"
@@ -86,6 +84,7 @@ def interruption_metrics(row, day, records):
     return {
         "test": f'{row["test"]} run {row["run"]}' if row["test"] == "T2" else row["test"],
         "trigger": row["trigger"], "message_kind": row["message_kind"],
+        "notice_s": secs("t0", "notice"),
         "detection_s": secs("t0", "t1"), "notice_to_ready_s": secs("notice", "t2") if t["notice"] else None,
         "replacement_ready_s": secs("t0", "t2"), "pods_restored_s": secs("t0", "t3"),
         "old_node_gone_s": secs("t0", "t4"),
@@ -94,9 +93,21 @@ def interruption_metrics(row, day, records):
         "window_requests": req, "window_failures": fails,
         "window_availability_pct": None if pct is None else round(pct, 2),
         # As printed by availability-report.sh during the session (MEASURED; window t0 -> report time).
-        "reported_requests": int(row["report_requests"]), "reported_failures": int(row["report_failures"]),
-        "reported_availability_pct": float(row["report_availability_pct"]),
+        # Empty when no report was run (R1: a real interruption in the middle of T6).
+        "reported_requests": _num(row.get("report_requests"), int),
+        "reported_failures": _num(row.get("report_failures"), int),
+        "reported_availability_pct": _num(row.get("report_availability_pct"), float),
     }
+
+
+def _num(text, kind):
+    return kind(text) if text not in (None, "") else None
+
+
+def real_notice(metrics_row):
+    """True when EC2 itself sent the 2-minute notice (FIS or a genuine reclaim), so the instance goes away
+    120 s after it; a simulated SQS message has no reclaim behind it."""
+    return metrics_row["notice_s"] is not None and not metrics_row["trigger"].startswith("SQS")
 
 
 def load_prometheus(path):
@@ -116,11 +127,14 @@ def load_prometheus(path):
     return panels
 
 
-def value_at(series, when):
-    """Value of the series sample closest to `when` (None for an empty series)."""
+def value_at(series, when, max_gap_s=None):
+    """Value of the series sample closest to `when` (None for an empty series, or when the closest sample is
+    more than max_gap_s away: Prometheus returns no sample while a series does not exist)."""
     if not series["times"]:
         return None
     i = min(range(len(series["times"])), key=lambda k: abs((series["times"][k] - when).total_seconds()))
+    if max_gap_s is not None and abs((series["times"][i] - when).total_seconds()) > max_gap_s:
+        return None
     return series["values"][i]
 
 
@@ -134,6 +148,49 @@ def pods_below_desired(panels, start, end):
         return None, None
     below = sum(1 for _, v, d in pts if d is not None and v < d)
     return int(min(v for _, v, _ in pts)), below * 15
+
+
+def load_hpa(path):
+    """HPA export (name -> {query, series}) -> name -> {times, values} of its first series (single-series queries)."""
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    out = {}
+    for name, q in data.items():
+        if len(q["series"]) != 1:
+            continue
+        v = q["series"][0]["values"]
+        out[name] = {"name": name, "times": [dt.datetime.fromtimestamp(x[0], dt.timezone.utc) for x in v],
+                     "values": [float(x[1]) for x in v]}
+    return out
+
+
+def t6_summary(hpa, panels, records, start, end, step_s=15):
+    """Autoscaling run [start, end): peaks and durations at the Prometheus step, plus probe availability."""
+    def window(series):
+        return [(t, v) for t, v in zip(series["times"], series["values"]) if start <= t < end]
+
+    desired, pending = window(hpa["hpa_desired_replicas"]), window(hpa["pods_pending"])
+    nodes = next(p for p in panels if p["title"] == "Karpenter nodes by capacity type")
+    od = next((window(s) for s in nodes["series"] if s["name"] == "on-demand"), [])
+    req, fails, pct = availability(records, start, end)
+    return {
+        "max_desired_replicas": int(max(v for _, v in desired)),
+        "max_pending_pods": int(max((v for _, v in pending), default=0)),
+        "pending_s": step_s * sum(1 for _, v in pending if v > 0),
+        "max_on_demand_nodes": int(max((v for _, v in od), default=0)),
+        "on_demand_node_s": step_s * sum(1 for _, v in od if v > 0),
+        "requests": req, "failures": fails, "availability_pct": None if pct is None else round(pct, 2),
+    }
+
+
+def campaign_t2(metrics):
+    """Mean / min / max of each milestone over the T2 runs (CALCULATED)."""
+    runs = [m for m in metrics if m["test"].startswith("T2 run")]
+    rows = []
+    for key in ("detection_s", "replacement_ready_s", "pods_restored_s", "old_node_gone_s"):
+        vals = [m[key] for m in runs]
+        rows.append({"milestone": key, "runs": len(vals), "mean": round(sum(vals) / len(vals), 1),
+                     "min": min(vals), "max": max(vals)})
+    return rows
 
 
 def cost_breakdown(app_spot_h, app_od_h, list_prices):
@@ -158,8 +215,8 @@ def _style(plt):
     })
 
 
-def _markers(ax, day, label=True):
-    for name, hhmmss in MARKERS:
+def _markers(ax, day, markers, label=True):
+    for name, hhmmss in markers:
         x = at(day, hhmmss)
         ax.axvline(x, color="#9e9e9e", linewidth=0.7, linestyle=(0, (3, 3)), zorder=0)
         if label and name:
@@ -176,16 +233,17 @@ def _footer(fig, text):
     fig.text(0.01, 0.005, text, fontsize=6.5, color=INK2, ha="left", va="bottom")
 
 
-def plot_dashboard(panels, day, out, plt, mdates):
+def plot_dashboard(panels, meta, day, out, plt, mdates):
     """One figure per Grafana panel + an overview grid. Stat panels are drawn over time with their last value."""
     colors = {"spot": BLUE, "on-demand": ORANGE}
     order = [BLUE, ORANGE, AQUA, YELLOW]
+    markers = meta["markers"]
     names = []
     for idx, p in enumerate(panels, start=1):
         fig, ax = plt.subplots(figsize=(7.5, 2.8))
-        _draw_panel(ax, p, colors, order, mdates, day)
-        _footer(fig, "MEASURED: Prometheus export of the SpotGuard dashboard query, 15 s step, Session 1 (2026-12-05)."
-                " Dashed lines: test triggers.")
+        _draw_panel(ax, p, colors, order, mdates, day, markers)
+        _footer(fig, f"MEASURED: Prometheus export of the SpotGuard dashboard query, 15 s step, {meta['session']}"
+                f" ({meta['day']}). Dashed lines: test triggers.")
         fig.tight_layout(rect=(0, 0.04, 1, 1))
         name = f"d{idx:02d}-{re.sub(r'[^a-z0-9]+', '-', p['title'].lower()).strip('-')[:40]}.png"
         fig.savefig(out / "dashboard" / name)
@@ -193,11 +251,11 @@ def plot_dashboard(panels, day, out, plt, mdates):
         names.append(name)
     fig, axes = plt.subplots(6, 2, figsize=(11, 16.5), gridspec_kw={"hspace": 0.75, "wspace": 0.18})
     for ax, p in zip(axes.flat, panels):
-        _draw_panel(ax, p, colors, order, mdates, day, compact=True)
-    fig.suptitle("SpotGuard dashboard rebuilt from the measured Prometheus series (Session 1, 2026-12-05)",
+        _draw_panel(ax, p, colors, order, mdates, day, markers, compact=True)
+    fig.suptitle(f"SpotGuard dashboard rebuilt from the measured Prometheus series ({meta['session']}, {meta['day']})",
                  fontsize=12, fontweight="bold")
-    _footer(fig, "MEASURED: 12 dashboard queries exported from Prometheus (15 s step), time in UTC. Dashed lines: T1, T2.1,"
-                 " T2.2, T3, T4, T5 (inflate 1, then 0).")
+    _footer(fig, "MEASURED: 12 dashboard queries exported from Prometheus (15 s step), time in UTC. Dashed lines: "
+                 f"{meta['marker_note']}.")
     fig.subplots_adjust(left=0.06, right=0.98, top=0.95, bottom=0.04)
     fig.savefig(out / "dashboard-overview.png")
     plt.close(fig)
@@ -214,7 +272,7 @@ SINGLE_COLOR = {"On-Demand nodes (Karpenter fallback)": ORANGE, "System nodes (O
                 "Same capacity at On-Demand price ($/h)": ORANGE}
 
 
-def _draw_panel(ax, p, colors, order, mdates, day, compact=False):
+def _draw_panel(ax, p, colors, order, mdates, day, markers, compact=False):
     title = p["title"]
     series = p["series"]
     for i, s in enumerate(series):
@@ -227,7 +285,7 @@ def _draw_panel(ax, p, colors, order, mdates, day, compact=False):
             ax.step(s["times"], s["values"], where="post", color=color, label=name)
         else:
             ax.plot(s["times"], s["values"], color=color, label=name)
-    _markers(ax, day, label=not compact)
+    _markers(ax, day, markers, label=not compact)
     if title in STAT_PANELS and series and series[0]["values"]:
         last = series[0]["values"][-1]
         fmt = "{:.4f}" if "$" in title else ("{:.1f}" if "%" in title else "{:.0f}")
@@ -244,15 +302,32 @@ def _draw_panel(ax, p, colors, order, mdates, day, compact=False):
                   bbox_to_anchor=(0, -0.13 if compact else -0.3), handlelength=1.5, columnspacing=1.0)
 
 
-def plot_availability(metrics, out, plt):
+SHORT_TRIGGER = {"SQS-simulated interruption": "T2 SQS", "AWS FIS real interruption": "T3 FIS",
+                 "Real AWS Spot interruption (no capacity)": "R1 real", "Termination without notice": "T4 terminate"}
+
+
+def _trigger_list(metrics, notice):
+    names = []
+    for m in metrics:
+        n = SHORT_TRIGGER.get(m["trigger"], m["trigger"])
+        if (m["message_kind"] != "instance_terminated") == notice and n not in names:
+            names.append(n)
+    return ", ".join(names)
+
+
+def plot_availability(metrics, out, plt, name="a1-availability-t2-t3-t4.png", footer=""):
     """Failed requests (bars from zero) and availability (dot plot) per interruption test, fixed 300 s window."""
     labels = [m["test"] for m in metrics]
     fails = [m["window_failures"] for m in metrics]
     avail = [m["window_availability_pct"] for m in metrics]
     notice = [m["message_kind"] != "instance_terminated" for m in metrics]
     colors = [BLUE if n else ORANGE for n in notice]
-    fig, (a1, a2) = plt.subplots(1, 2, figsize=(7.5, 2.9), gridspec_kw={"width_ratios": [1, 1.3]})
+    wide = len(metrics) > 4
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(9.5 if wide else 7.5, 3.3 if wide else 2.9),
+                                 gridspec_kw={"width_ratios": [1.3 if wide else 1, 1.3]})
     bars = a1.bar(labels, fails, color=colors, width=0.55)
+    if wide:
+        a1.tick_params(axis="x", labelsize=7.5)
     for b, f, m in zip(bars, fails, metrics):
         a1.annotate(f"{f} / {m['window_requests']}", (b.get_x() + b.get_width() / 2, f), xytext=(0, 3),
                     textcoords="offset points", ha="center", fontsize=8)
@@ -272,16 +347,22 @@ def plot_availability(metrics, out, plt):
     a2.invert_yaxis()
     a2.grid(axis="y", visible=False)
     from matplotlib.patches import Patch
-    fig.legend(handles=[Patch(color=BLUE, label="2-minute notice used by Karpenter (T2 SQS, T3 FIS)"),
-                        Patch(color=ORANGE, label="no notice (T4 terminate)")],
-               loc="upper center", ncol=2, fontsize=7.5, bbox_to_anchor=(0.5, 1.0))
-    _footer(fig, "CALCULATED from the MEASURED probe log (about 2 requests/s): every test counted over the same 300 s window after t0.")
+    handles = [Patch(color=BLUE, label=f"2-minute notice used by Karpenter ({_trigger_list(metrics, True)})")]
+    if any(not n for n in notice):
+        handles.append(Patch(color=ORANGE, label=f"no notice ({_trigger_list(metrics, False)})"))
+    fig.legend(handles=handles, loc="upper center", ncol=2, fontsize=7.5, bbox_to_anchor=(0.5, 1.0))
+    _footer(fig, "CALCULATED from the MEASURED probe log (about 2 requests/s): every test counted over the same 300 s"
+                 " window after t0." + footer)
     fig.tight_layout(rect=(0, 0.05, 1, 0.92))
-    fig.savefig(out / "a1-availability-t2-t3-t4.png")
+    fig.savefig(out / name)
     plt.close(fig)
 
 
-def plot_milestones(metrics, out, plt):
+MILESTONE_FOOTER = ("MEASURED timestamps (Karpenter logs, watch logs); durations CALCULATED. T3: t0 = FIS start, the notice"
+                    " reached Karpenter at +25 s.")
+
+
+def plot_milestones(metrics, out, plt, name="a2-interruption-milestones.png", footer=MILESTONE_FOOTER):
     """Milestones after t0 for each interruption test (seconds)."""
     fig, ax = plt.subplots(figsize=(7.5, 3.0))
     rows = list(reversed(metrics))
@@ -293,8 +374,8 @@ def plot_milestones(metrics, out, plt):
         ax.scatter(m["old_node_gone_s"], y, marker="D", s=36, color=INK, zorder=4,
                    label="t4 old node gone" if y == 0 else None)
         ax.annotate(f"{p:.0f} s", (p, y), xytext=(4, -3), textcoords="offset points", fontsize=8)
-        if m["notice_to_old_node_gone_s"] is not None and m["test"] == "T3":
-            deadline = m["detection_s"] + 120
+        if real_notice(m):
+            deadline = m["notice_s"] + 120
             ax.plot([deadline, deadline], [y - 0.35, y + 0.35], color=CRITICAL, linewidth=1.6)
             ax.annotate("EC2 reclaim\n(notice + 120 s)", (deadline, y + 0.35), xytext=(3, -2),
                         textcoords="offset points", fontsize=6.5, color=INK2, va="top")
@@ -304,22 +385,31 @@ def plot_milestones(metrics, out, plt):
     ax.grid(axis="y", visible=False)
     ax.set_xlim(0, 160)
     ax.legend(fontsize=7, loc="upper left", ncol=2, bbox_to_anchor=(0, -0.2))
-    _footer(fig, "MEASURED timestamps (Karpenter logs, watch logs); durations CALCULATED. T3: t0 = FIS start, the notice reached Karpenter at +25 s.")
-    fig.set_size_inches(7.5, 3.6)
-    fig.tight_layout(rect=(0, 0.04, 1, 1))
-    fig.savefig(out / "a2-interruption-milestones.png")
+    _footer(fig, footer)
+    fig.set_size_inches(7.5, 3.6 if len(rows) <= 4 else 4.6)
+    fig.tight_layout(rect=(0, 0.04 * (footer.count(LF) + 1), 1, 1))
+    fig.savefig(out / name)
     plt.close(fig)
 
 
 def plot_traffic(rows, records, day, out, plt):
     """Requests per 10 s around each t0, by node role (interrupted / surviving / replacement) and failures."""
-    fig, axes = plt.subplots(len(rows), 1, figsize=(7.5, 1.9 * len(rows)), sharex=True)
+    fig, axes = plt.subplots(len(rows), 1, figsize=(7.5, 1.9 * len(rows) + (0.4 if len(rows) < 3 else 0)),
+                             sharex=True, squeeze=False)
+    axes = axes[:, 0]
     edges = list(range(-60, WINDOW_S, 10))
+    fallback = any(r.get("fallback_node") for r in rows)
+    layers = [("surviving node", BLUE), ("interrupted node", ORANGE), ("replacement node", AQUA)]
+    if fallback:
+        layers.append(("On-Demand fallback node", YELLOW))
+    layers.append(("failed", CRITICAL))
     for ax, row in zip(axes, rows):
         t0 = at(day, row["t0"])
         roles = {row["target_node"]: "interrupted node", row["survivor_node"]: "surviving node",
                  row["replacement_node"]: "replacement node"}
-        stacks = {k: [0] * len(edges) for k in ("surviving node", "interrupted node", "replacement node", "failed")}
+        if row.get("fallback_node"):
+            roles[row["fallback_node"]] = "On-Demand fallback node"
+        stacks = {k: [0] * len(edges) for k, _ in layers}
         for r in records:
             off = (r["ts"] - t0).total_seconds()
             if -60 <= off < WINDOW_S:
@@ -327,8 +417,7 @@ def plot_traffic(rows, records, day, out, plt):
                 key = "failed" if not r["ok"] else roles.get(r["node"], "surviving node")
                 stacks[key][i] += 1
         bottom = [0] * len(edges)
-        for key, color in (("surviving node", BLUE), ("interrupted node", ORANGE), ("replacement node", AQUA),
-                           ("failed", CRITICAL)):
+        for key, color in layers:
             ax.bar(edges, stacks[key], bottom=bottom, width=9, align="edge", color=color, label=key,
                    edgecolor="white", linewidth=0.4)
             bottom = [b + v for b, v in zip(bottom, stacks[key])]
@@ -342,7 +431,7 @@ def plot_traffic(rows, records, day, out, plt):
         ax.set_title(f"{name}{'  (' + str(fails) + ' failed)' if fails else ''}", loc="left", fontsize=9)
         ax.set_ylabel("req / 10 s")
         ax.grid(axis="x", visible=False)
-    axes[0].legend(fontsize=7, ncol=4, loc="lower left", bbox_to_anchor=(0, 1.18))
+    axes[0].legend(fontsize=7, ncol=len(layers), loc="lower left", bbox_to_anchor=(0, 1.18))
     axes[-1].set_xlabel("seconds after t0")
     _footer(fig, "MEASURED: every probe request (about 2/s) by the node that answered; red = failed request. Dashed: milestones t1-t4.")
     fig.tight_layout(rect=(0, 0.03, 1, 1))
@@ -411,19 +500,65 @@ def plot_projection(projection, out, plt):
     plt.close(fig)
 
 
-# ------------------------------------------------------------------ main
-def main():
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--data", default="docs/data/s1")
-    ap.add_argument("--out", default="docs/figures/s1")
-    ap.add_argument("--day", default="2026-12-05")
-    args = ap.parse_args()
-    data, out = Path(args.data), Path(args.out)
-    day = dt.date.fromisoformat(args.day)
+def plot_t6(hpa, panels, t6, day, out, plt, mdates):
+    """T6: HPA CPU signal, replicas and Karpenter nodes on a shared time axis (one y-scale per panel)."""
+    lo = at(day, t6["start"]) - dt.timedelta(minutes=3)
+    hi = at(day, t6["end"]) + dt.timedelta(minutes=1)
+    load = (at(day, t6["start"]), at(day, t6["load_off"]))
 
-    records = parse_prober((data / "raw" / "prober-S1-full.log").read_text(encoding="utf-8").splitlines(), day)
+    def clip(series):
+        pts = [(t, v) for t, v in zip(series["times"], series["values"]) if lo <= t <= hi]
+        return [t for t, _ in pts], [v for _, v in pts]
+
+    fig, axes = plt.subplots(3, 1, figsize=(7.5, 6.6), sharex=True, gridspec_kw={"hspace": 0.45})
+    a1, a2, a3 = axes
+    a1.plot(*clip(hpa["hpa_cpu_utilization"]), color=BLUE, label="HPA CPU utilization")
+    a1.axhline(t6["target_pct"], color=INK2, linewidth=0.8, linestyle=(0, (4, 2)))
+    a1.annotate(f"target {t6['target_pct']} %", (hi, t6["target_pct"]), xytext=(-2, 3), textcoords="offset points",
+                ha="right", fontsize=7, color=INK2)
+    a1.set_title("CPU signal seen by the HPA", loc="left", pad=24)
+    a1.set_ylabel("% of CPU request")
+    a2.step(*clip(hpa["hpa_desired_replicas"]), where="post", color=INK, label="HPA desired replicas")
+    a2.step(*clip(hpa["pods_running_spot_demo"]), where="post", color=AQUA, label="spot-demo pods Running")
+    a2.step(*clip(hpa["pods_pending"]), where="post", color=YELLOW, label="Pending pods (demo)")
+    a2.set_title("Replicas: max 12, NodePool CPU limits cap what can run", loc="left")
+    a2.set_ylabel("pods")
+    nodes = next(p for p in panels if p["title"] == "Karpenter nodes by capacity type")
+    for name, color in (("spot", BLUE), ("on-demand", ORANGE)):
+        s = next((x for x in nodes["series"] if x["name"] == name), None)
+        if s:
+            a3.step(*clip(s), where="post", color=color, label=f"{name} nodes")
+    a3.set_title("Karpenter nodes by capacity type", loc="left")
+    a3.set_ylabel("nodes")
+    for ax in axes:
+        ax.axvspan(*load, color="#f2f2f2", zorder=0)
+        ax.set_ylim(bottom=0)
+        ax.set_xlim(lo, hi)
+        for i, (name, hhmmss) in enumerate(t6["events"]):
+            x = at(day, hhmmss)
+            ax.axvline(x, color="#9e9e9e", linewidth=0.7, linestyle=(0, (3, 3)), zorder=1)
+            if ax is a1:  # above the plot area, alternating rows so close events do not collide
+                ax.annotate(name, (x, 1.0), xycoords=("data", "axes fraction"), xytext=(0, 2 + 9 * (i % 2)),
+                            textcoords="offset points", fontsize=6.5, color=INK2, va="bottom", ha="center")
+        ax.legend(fontsize=7, loc="upper left", bbox_to_anchor=(1.0, 1.0), handlelength=1.5)
+    a3.yaxis.get_major_locator().set_params(integer=True)
+    a2.yaxis.get_major_locator().set_params(integer=True)
+    _timeaxis(a3, mdates)
+    _footer(fig, "MEASURED: kube-state-metrics / HPA status and dashboard node counts (Prometheus, 15 s step). Grey band:"
+                 " load generator on (4 clients).")
+    fig.subplots_adjust(left=0.09, right=0.76, top=0.93, bottom=0.09)
+    fig.savefig(out / "a6-t6-autoscaling.png")
+    plt.close(fig)
+
+
+# ------------------------------------------------------------------ main
+def load_session(data):
+    """meta.json + probe log + interruption milestones + dashboard series of one session directory."""
+    meta = json.loads((data / "meta.json").read_text(encoding="utf-8"))
+    day = dt.date.fromisoformat(meta["day"])
+    records = parse_prober((data / meta["prober"]).read_text(encoding="utf-8").splitlines(), day)
     rows = read_csv(data / "interruptions.csv")
-    panels = load_prometheus(data / "raw" / "prometheus-S1.json")
+    panels = load_prometheus(data / meta["prometheus"])
     metrics = []
     for row in rows:
         m = interruption_metrics(row, day, records)
@@ -431,46 +566,115 @@ def main():
         m["min_pods_available"], m["seconds_below_desired_15s"] = pods_below_desired(
             panels, t0, t0 + dt.timedelta(seconds=WINDOW_S))
         metrics.append(m)
+    return meta, day, records, rows, panels, metrics
 
-    cost_panel = {p["title"]: p for p in panels}
-    when = at(day, "12:23:15")  # steady state: 2 Spot application nodes, no fallback node
-    app_spot = value_at(cost_panel["Karpenter node cost ($/h)"]["series"][0], when)
-    app_od = value_at(cost_panel["Same capacity at On-Demand price ($/h)"]["series"][0], when)
-    cost = cost_breakdown(app_spot, app_od, read_csv(data / "list-prices.csv"))
 
-    derived = data / "derived"
-    derived.mkdir(exist_ok=True)
-    with open(derived / "interruption-comparison.csv", "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=list(metrics[0]), lineterminator=LF)
+def write_rows(path, rows):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0]), lineterminator=LF)
         w.writeheader()
-        w.writerows(metrics)
-    with open(derived / "cost-breakdown.csv", "w", newline="", encoding="utf-8") as f:
-        w = csv.writer(f, lineterminator=LF)
-        w.writerow(["item", "spot_design_usd_h", "all_on_demand_usd_h", "data_class"])
-        for k, v in cost["fixed"].items():
-            w.writerow([k, f"{v:.4f}", f"{v:.4f}", "CALCULATED (list price)"])
-        w.writerow(["Application nodes (2 x .large)", f"{cost['app_spot_h']:.4f}", f"{cost['app_od_h']:.4f}",
-                    "MEASURED (Karpenter price estimates, 12:23:15 UTC)"])
-        w.writerow(["Total", f"{cost['total_spot_h']:.4f}", f"{cost['total_od_h']:.4f}", "CALCULATED"])
-        w.writerow(["Saving on application nodes (%)", f"{cost['app_saving_pct']:.1f}", "", "CALCULATED from MEASURED"])
-        w.writerow(["Saving on the whole cluster (%)", f"{cost['total_saving_pct']:.1f}", "", "CALCULATED"])
+        w.writerows(rows)
 
+
+def _pyplot():
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.dates as mdates
     import matplotlib.pyplot as plt
     _style(plt)
+    return plt, mdates
+
+
+def run_session(data, out):
+    meta, day, records, rows, panels, metrics = load_session(data)
+    figures = meta["figures"]
+    derived = data / "derived"
+    write_rows(derived / "interruption-comparison.csv", metrics)
+
+    cost = None
+    if meta.get("cost_at"):
+        cost_panel = {p["title"]: p for p in panels}
+        when = at(day, meta["cost_at"])  # steady state: 2 Spot application nodes, no fallback node
+        app_spot = value_at(cost_panel["Karpenter node cost ($/h)"]["series"][0], when)
+        app_od = value_at(cost_panel["Same capacity at On-Demand price ($/h)"]["series"][0], when)
+        cost = cost_breakdown(app_spot, app_od, read_csv(data / "list-prices.csv"))
+        with open(derived / "cost-breakdown.csv", "w", newline="", encoding="utf-8") as f:
+            w = csv.writer(f, lineterminator=LF)
+            w.writerow(["item", "spot_design_usd_h", "all_on_demand_usd_h", "data_class"])
+            for k, v in cost["fixed"].items():
+                w.writerow([k, f"{v:.4f}", f"{v:.4f}", "CALCULATED (list price)"])
+            w.writerow(["Application nodes (2 x .large)", f"{cost['app_spot_h']:.4f}", f"{cost['app_od_h']:.4f}",
+                        f"MEASURED (Karpenter price estimates, {meta['cost_at']} UTC)"])
+            w.writerow(["Total", f"{cost['total_spot_h']:.4f}", f"{cost['total_od_h']:.4f}", "CALCULATED"])
+            w.writerow(["Saving on application nodes (%)", f"{cost['app_saving_pct']:.1f}", "", "CALCULATED from MEASURED"])
+            w.writerow(["Saving on the whole cluster (%)", f"{cost['total_saving_pct']:.1f}", "", "CALCULATED"])
+
+    t6 = meta.get("t6")
+    hpa = None
+    if t6:
+        hpa = load_hpa(data / t6["hpa"])
+        summary = t6_summary(hpa, panels, records, at(day, t6["start"]), at(day, t6["end"]))
+        write_rows(derived / "t6-summary.csv", [{"window": f'{t6["start"]}-{t6["end"]}', **summary}])
+        print("T6:", summary)
+
+    plt, mdates = _pyplot()
     (out / "dashboard").mkdir(parents=True, exist_ok=True)
-    names = plot_dashboard(panels, day, out, plt, mdates)
-    plot_availability(metrics, out, plt)
-    plot_milestones(metrics, out, plt)
-    plot_traffic(rows, records, day, out, plt)
-    plot_costs(cost, out, plt)
-    plot_projection(read_csv(data / "raw" / "projection.csv"), out, plt)
-    print(f"{len(names)} dashboard panels + overview + 5 analysis figures written to {out}")
+    if "dashboard" in figures:
+        plot_dashboard(panels, meta, day, out, plt, mdates)
+    if "a1" in figures:
+        plot_availability(metrics, out, plt)
+    if "a2" in figures:
+        plot_milestones(metrics, out, plt)
+    if "a3" in figures:
+        plot_traffic(rows, records, day, out, plt)
+    if "a4" in figures and cost:
+        plot_costs(cost, out, plt)
+    if "a5" in figures:
+        plot_projection(read_csv(data / meta["projection"]), out, plt)
+    if "a6" in figures and hpa:
+        plot_t6(hpa, panels, t6, day, out, plt, mdates)
+    print(f"{meta['session']}: figures {', '.join(figures)} written to {out}")
     for m in metrics:
         print(m)
-    print({k: (round(v, 4) if isinstance(v, float) else v) for k, v in cost.items() if k != "fixed"})
+    if cost:
+        print({k: (round(v, 4) if isinstance(v, float) else v) for k, v in cost.items() if k != "fixed"})
+
+
+def run_campaign(dirs, out, derived):
+    """Every interruption run of every session on the same 300 s window: availability and milestones."""
+    metrics = []
+    for d in dirs:
+        meta = load_session(d)
+        for m in meta[5]:
+            metrics.append({"session": meta[0]["session"], **m})
+    order = {"T2": 0, "T3": 1, "R1": 2, "T4": 3}  # notice-based runs first, the no-notice baseline last
+    metrics.sort(key=lambda m: (order.get(m["test"].split()[0], 9), m["test"]))
+    write_rows(derived / "interruption-comparison.csv", metrics)
+    write_rows(derived / "t2-repeatability.csv", campaign_t2(metrics))
+    plt, mdates = _pyplot()
+    out.mkdir(parents=True, exist_ok=True)
+    plot_availability(metrics, out, plt, name="c1-availability-all-interruptions.png",
+                      footer=" R1 = genuine AWS reclaim during T6.")
+    plot_milestones(metrics, out, plt, name="c2-milestones-all-interruptions.png",
+                    footer=MILESTONE_FOOTER + LF + "R1 (genuine AWS reclaim): t0 = EC2 notice (Spot request status time).")
+    print(f"{len(metrics)} interruption runs from {len(dirs)} sessions written to {out} and {derived}")
+    for r in campaign_t2(metrics):
+        print(r)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--data", default="docs/data/s1", help="session directory (with meta.json)")
+    ap.add_argument("--out", help="figure directory (default: docs/figures/<session dir> or docs/figures/campaign)")
+    ap.add_argument("--campaign", nargs="+", metavar="DATA_DIR", help="compare the interruption runs of several sessions")
+    ap.add_argument("--derived", default="docs/data/campaign", help="campaign tables directory")
+    args = ap.parse_args()
+    if args.campaign:
+        run_campaign([Path(d) for d in args.campaign], Path(args.out or "docs/figures/campaign"), Path(args.derived))
+    else:
+        data = Path(args.data)
+        run_session(data, Path(args.out or Path("docs/figures") / data.name))
 
 
 if __name__ == "__main__":
