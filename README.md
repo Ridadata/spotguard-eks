@@ -17,7 +17,7 @@ ENSAH · Data Engineering · *Cloud Computing, DataOps & MLOps* (Pr. H. ROUTAIB)
 **Team:** Rida ADERKANE · Mohamed Amine EL ABIDI
 
 [Overview](#overview) · [Architecture](#architecture) · [Quick start](#quick-start) · [Tests](#interruption-tests) ·
-[Cost](#cost) · [Safety](#safety-and-cost-controls) · [Docs](#documentation)
+[Cost](#cost) · [Safety](#safety-and-cost-controls) · [Limitations](#known-limitations) · [Docs](#documentation)
 
 </div>
 
@@ -44,7 +44,7 @@ losing requests**, and measures how much it saves.
 |---|---|---|
 | Availability during a Spot interruption with notice (T2 ×3, T3 with AWS FIS, **R1: a real AWS reclaim**) | ≥ 99.9 % | **100 %** in all 5 runs, 0 failed requests |
 | Replacement node Ready after the interruption notice | ~1 min | **33–43 s**; old node gone 79–92 s after the notice, before the 120 s reclaim |
-| Same loss **without** notice (T4 baseline) | – | 99.83 %, 1 failed request, 3 of 6 pods for ~60 s |
+| Same loss **without** notice (T4 baseline) | – | 99.83 % over the fixed 300 s window (99.82 % over the availability-report window), 1 failed request, 3 of 6 pods for ~60 s |
 | Autoscaling under load (T6: HPA + Karpenter) | scale out, stay within limits | 6 → 11 pods, 1 On-Demand fallback node, NodePool limits held, **0 failed requests** in 2 936 |
 | Savings on application nodes vs. all On-Demand | > 50 % | **67.6 % / 68.8 %** (live, S1 / S2); whole cluster 29.7 % / 31.1 % (calculated) |
 | Resources left after cleanup | 0 | **0** after each session, verified twice by `make leftovers` |
@@ -80,6 +80,7 @@ losing requests**, and measures how much it saves.
 | T2 run 3 and T6 autoscaling (Session 2) | ✅ done, cleanup verified (plus a genuine Spot interruption, handled with 0 failures) |
 | Billing check (Cost Explorer, 2026-12-07) | ✅ $0.62 before credits, $0 net; provisional until the December invoice |
 | Report figures and evidence | ✅ figures generated from the measured data ([docs/figures/](docs/figures/)), session screenshots ([docs/figures/s2/screenshots/](docs/figures/s2/screenshots/)), masked raw logs ([docs/data/](docs/data/)) |
+| Technical freeze | ✅ release `v1.0.0` (2026-12-07): no further infrastructure change or experiment |
 | Video (from the Session 2 recordings; Session 3 only if a gap remains), report, slides | ⏳ in progress |
 
 ---
@@ -94,8 +95,8 @@ losing requests**, and measures how much it saves.
   </a>
 </p>
 
-- **Cluster:** Amazon EKS 1.36 in `us-east-1`, in a VPC with 2 Availability Zones and public subnets only (no NAT
-  gateway, so no hourly NAT cost).
+- **Cluster:** Amazon EKS 1.36 in `us-east-1`, in an eksctl VPC with 2 Availability Zones. Every node runs in the
+  public subnets; the private subnets that eksctl also creates stay unused (no NAT gateway, so no hourly NAT cost).
 - **System node group:** one On-Demand `t3.large`. It runs what must never be interrupted: Karpenter,
   Prometheus, Grafana and the availability probe.
 - **Application nodes:** created on demand by Karpenter with **EC2 CreateFleet** (*price-capacity-optimized*).
@@ -194,13 +195,13 @@ Protocols, measurements and result tables: **[docs/testing.md](docs/testing.md)*
 
 ## Cost
 
-| Item (us-east-1) | $/hour |
-|---|---|
-| EKS control plane (standard support) | 0.100 |
-| System node t3.large On-Demand | 0.083 |
-| 2 Spot application nodes (`.large`) | ≈ 0.070 |
-| Public IPv4 + EBS gp3 | ≈ 0.023 |
-| **Total while running** | **≈ 0.28** |
+| Item (us-east-1) | Design estimate, $/h (before the sessions) | As run, $/h (Session 1, 12:23 UTC) |
+|---|---|---|
+| EKS control plane (standard support) | 0.100 | 0.1000 (CALCULATED, list price) |
+| System node t3.large On-Demand | 0.083 | 0.0832 (CALCULATED, list price) |
+| 2 Spot application nodes (`.large`) | ≈ 0.070 | **0.0523** (MEASURED, Karpenter price estimates) |
+| Public IPv4 + EBS gp3 | ≈ 0.023 | 0.0227 (CALCULATED, list prices) |
+| **Total while running** | **≈ 0.28** | **0.2582** (CALCULATED) |
 
 - **Session 1:** cluster lifetime 1 h 23 min, **≈ $0.37 calculated**, **$0.25 AWS-reported**.
 - **Session 2:** 1 h 44 min, **≈ $0.37 calculated**, **$0.37 AWS-reported**.
@@ -230,6 +231,28 @@ Method and discussion: **[docs/cost-analysis.md](docs/cost-analysis.md)**.
 - **Verified teardown:** `make cleanup` deletes in dependency order, with fallbacks, and ends with
   `scripts/check-leftovers.sh`, which exits non-zero if anything remains.
 - **Least privilege:** the FIS role can only interrupt this cluster's Spot nodes; the app's RBAC is `get nodes`.
+
+---
+
+## Known limitations
+
+- **Small samples:** two sessions, one region (`us-east-1`), `.large` nodes, about 2 requests/s. T2 ran 3 times;
+  T3, T4 and the real interruption R1 once each. The results show the mechanism works; they are not statistics.
+- **Savings source:** the 67.6 % / 68.8 % come from Karpenter's live price estimates (MEASURED). The bill was read
+  by service, not by purchase option, so it does not split Spot from On-Demand.
+- **Billing figures:** AWS-reported, account-level (not filtered on the project tag), rounded and provisional
+  until the December invoice. The FIS charge we calculated does not appear; the cause is not determined.
+- **Demonstration design, not production:** public subnets without NAT and a single On-Demand system node.
+  Production would use private subnets and at least two system nodes.
+- **Future work (deferred hardening):**
+  - CI actions pinned by commit SHA, tool downloads with verified checksums, base image and add-ons pinned by
+    digest or version;
+  - IAM narrowed from `eks:*` / `fis:*` to the cluster and template;
+  - immutable ECR tags;
+  - figure regeneration in CI;
+  - node public IP addresses masked in the exports and a licence, if the repository becomes public.
+
+Details: [docs/analysis-s2.md §9–11](docs/analysis-s2.md), [docs/architecture.md](docs/architecture.md).
 
 ---
 
@@ -271,7 +294,7 @@ Method and discussion: **[docs/cost-analysis.md](docs/cost-analysis.md)**.
 | [docs/cost-analysis.md](docs/cost-analysis.md) | Cost model, demonstration estimate, script, Grafana, Cost Explorer |
 | [docs/troubleshooting.md](docs/troubleshooting.md) | Symptoms, causes, fixes |
 | [docs/deliverables.md](docs/deliverables.md) | Report outline, slides, video script, defense Q&A, final checklist |
-| [docs/AUDIT_AND_PLAN.md](docs/AUDIT_AND_PLAN.md) | Audits, findings, readiness gates and delivery plan |
+| [docs/AUDIT_AND_PLAN.md](docs/AUDIT_AND_PLAN.md) | Historical (pre-AWS, 2026-11-30 to 12-04): audits, findings, readiness gates and the initial delivery plan |
 | [docs/JOURNAL.md](docs/JOURNAL.md) | Session log (timestamps, costs, issues) |
 | [docs/references.md](docs/references.md) | Sources |
 

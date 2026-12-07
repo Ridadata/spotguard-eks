@@ -59,8 +59,12 @@ echo "deb [signed-by=/usr/share/keyrings/hashicorp-archive-keyring.gpg] https://
   | sudo tee /etc/apt/sources.list.d/hashicorp.list
 sudo apt-get update && sudo apt-get install -y terraform && terraform version
 
-# Python dependencies of scripts/cost_analysis.py (Ubuntu 24.04 blocks system-wide pip: PEP 668)
-python3 -m venv ~/.venvs/spot && ~/.venvs/spot/bin/pip install boto3 matplotlib
+# Python dependencies of scripts/cost_analysis.py and scripts/analyze_session.py (Ubuntu 24.04 blocks
+# system-wide pip: PEP 668). Versions pinned to the environment in which `make analyze` was verified to
+# regenerate every committed figure byte-identically: Python 3.12.3, Ubuntu 24.04.5 (WSL2).
+python3 -m venv ~/.venvs/spot && ~/.venvs/spot/bin/pip install \
+  boto3==1.44.18 botocore==1.44.18 matplotlib==3.11.2 numpy==2.5.5 pillow==13.0.0 \
+  contourpy==1.4.0 fonttools==4.69.1 kiwisolver==1.5.1
 
 # Pinned linters + optional node viewer
 curl -sSL https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-linux-amd64.tar.gz \
@@ -230,8 +234,8 @@ cp terraform/terraform.tfvars.example terraform/terraform.tfvars   # then edit
 
 | Quotas found (vCPU) | `spot` limit | `on-demand` limit | Effect on tests |
 |---|---|---|---|
-| Spot ≥ 5, On-Demand ≥ 5 | 4 (default) | 2 (default) | T2 replacement goes through the On-Demand fallback, then back to Spot; T5 with `inflate=1` |
-| Spot ≥ 8 | 4 (to demo the fallback) or 6 | 2 | With 6, the T2 replacement is directly Spot and T5 needs `inflate=2` |
+| Spot ≥ 5, On-Demand ≥ 5 | 4 (default) | 2 (default) | Observed: the T2/T3 replacement is **Spot** (a node being deleted does not count against the limit); the fallback is shown by T5 with `inflate=1` |
+| Spot ≥ 8 | 4 (to demo the fallback) or 6 | 2 | With 6, T5 needs `inflate=2` to reach the fallback; the T2 replacement is Spot either way |
 | On-Demand = 4 | — | 2 | OK (system 2 + fallback 2) |
 | On-Demand < 4 or Spot < 4 | — | — | **NO-GO**: the account owner requests an increase to 8 in *Service Quotas*, as root (free; the IAM user is denied it on purpose) |
 

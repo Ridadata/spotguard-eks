@@ -46,7 +46,8 @@ Explorer (§4). Both are kept: they are different data classes.
 ## 2. Measured Spot and On-Demand prices: `scripts/cost_analysis.py`
 
 ```bash
-python3 -m venv ~/.venvs/spot && ~/.venvs/spot/bin/pip install boto3 matplotlib   # once
+# once; pinned versions (the tested environment) in docs/setup.md §1
+python3 -m venv ~/.venvs/spot && ~/.venvs/spot/bin/pip install boto3==1.44.18 matplotlib==3.11.2
 make costs PY=~/.venvs/spot/bin/python
 # outputs: results/prices.csv, results/projection.csv, results/spot_vs_ondemand.png
 ```

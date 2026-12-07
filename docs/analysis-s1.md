@@ -8,6 +8,7 @@ interruption runs are in [analysis-s2.md](analysis-s2.md). Every number below ca
 | **MEASURED** | Taken as-is from the session exports: probe log, Karpenter timestamps, Prometheus series, AWS price APIs |
 | **CALCULATED** | Derived from measured data (durations, fixed-window availability) or from AWS public list prices |
 | **PROJECTION** | A configuration that did not run (10-node cluster) |
+| **MEASURED (AWS-reported)** | Billing figures reported by AWS Cost Explorer: account-level (not filtered on the project tag), rounded and provisional until the invoice. Kept separate from the CALCULATED session costs |
 
 Nothing here is estimated where a measurement exists, and nothing missing has been filled in. In particular,
 there are **no Grafana screenshots** of Session 1: the panels are rebuilt from the exported Prometheus series

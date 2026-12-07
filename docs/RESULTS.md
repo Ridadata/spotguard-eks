@@ -1,4 +1,4 @@
-# Results (fill in during the tests)
+# Results
 
 Times in UTC, as printed by the probe and Karpenter. Never invent a value: leave a cell empty until measured.
 Account IDs and ARNs must not appear here. Comparison, figures and data classes: [analysis-s1.md](analysis-s1.md)
@@ -9,7 +9,7 @@ Account IDs and ARNs must not appear here. Comparison, figures and data classes:
 | Item | Value |
 |---|---|
 | Date(s) of the measurements | 2026-12-05 (Session 1, cluster created 11:25:55, tests 11:51–12:27 UTC); 2026-12-06 (Session 2, cluster created 00:32:28, tests 01:04–01:49 UTC) |
-| Region | us-east-1 (eksctl VPC in us-east-1a / us-east-1f, public subnets) |
+| Region and zones | us-east-1; eksctl VPC in us-east-1a / us-east-1f (Session 1) and us-east-1c / us-east-1f (Session 2); nodes in the public subnets |
 | EKS / Karpenter / kube-prometheus-stack | 1.36 (v1.36.5-eks) / 1.15.3 / 94.3.0; AMI `al2023@v20261119` |
 | Account vCPU quotas (On-Demand / Spot) | 5 / 5 (Session 1); 16 / 32 (read on 2026-12-06 at 02:21 UTC). The NodePool limits stayed at 4 / 2, so the quotas did not constrain the Session 2 tests |
 | NodePool limits (spot / on-demand) | 4 / 2 |
@@ -41,7 +41,7 @@ t1 is the time Karpenter received the message and **tainted** the node (Karpente
 parentheses are counted from t0. Requests are counted from t0 to the availability report at the end of the
 observation window (steady state, then 3 minutes without NodeClaim changes).
 
-| Test / run | Target node (type, zone) | t0 trigger | t1 cordon | t2 new node Ready | t3 pods Running | t4 old node gone | Replacement (type, capacity) | Requests | Failures | Availability |
+| Test / run | Target node (type, zone) | t0 trigger | t1 taint | t2 new node Ready | t3 pods Running | t4 old node gone | Replacement (type, capacity) | Requests | Failures | Availability |
 |---|---|---|---|---|---|---|---|---|---|---|
 | T2 run 1 (SQS) | c5a.large, us-east-1f | 11:54:38 | 11:54:40.7 (+2 s) | 11:55:19 (+41 s) | 11:55:37 (+59 s) | 11:56:05 (+87 s) | c6a.large, spot | 662 | 0 | 100.00 % |
 | T2 run 2 (SQS) | c6a.large, us-east-1f | 12:01:48 | 12:01:50.1 (+2 s) | 12:02:29 (+41 s) | 12:02:47 (+59 s) | 12:03:20 (+92 s) | c5a.large, spot | 667 | 0 | 100.00 % |

@@ -31,7 +31,9 @@ details are in [docs/](docs/).
 4. Every AWS session ends with `make cleanup` printing **"RESULT: nothing left. ✅"**. If billable resources
    are running, keep reminding the user.
 5. Never invent measurements. [docs/RESULTS.md](docs/RESULTS.md) cells stay empty until measured. Label every
-   number as MEASURED, CALCULATED or PROJECTION ([docs/analysis-s1.md](docs/analysis-s1.md)).
+   number as MEASURED, CALCULATED or PROJECTION ([docs/analysis-s1.md](docs/analysis-s1.md)). Billing figures
+   from AWS are "MEASURED (AWS-reported)": account-level, rounded, provisional, and never merged with the
+   CALCULATED costs.
 6. English everywhere (code, comments, docs, commit messages).
 7. Git:
    - Work on `feat/`, `fix/` or `docs/` branches with PRs; never push to `main`.
