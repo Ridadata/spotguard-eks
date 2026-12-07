@@ -65,6 +65,8 @@ and repeat T2 two or three times when the budget allows (report the median).
     after the notice.
   - 100 % availability if the new node is Ready before the reclaim.
 - **Cost:** $0.10 per action-minute, about $0.20 per experiment. FIS reports are disabled ($5 each).
+  Observed: the Session 1 experiment does not appear in the Cost Explorer export for 2026-12-05 (provisional,
+  cause not determined; [analysis-s2.md §11](analysis-s2.md#11-calculated-vs-aws-reported-cost-campaign)).
 - **Compare T2 and T3:** delays, message types received (Grafana panel), final state of the instance.
 
 ## T4 — Brutal node loss, without notice (baseline)

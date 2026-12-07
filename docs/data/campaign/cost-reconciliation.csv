@@ -1,0 +1,3 @@
+session,billing_day,calculated_usd,aws_reported_usd,difference_usd,calculated_eks_usd,aws_reported_eks_usd,eks_difference_usd,calculated_fis_usd,aws_reported_fis_usd,fis_difference_usd,calculated_rest_usd,aws_reported_rest_usd,rest_difference_usd,eks_hours_implied_by_bill,cp_hours_create_start_to_deleted,cp_hours_created_to_delete_start,cp_hours_created_to_deleted
+Session 1,2026-12-05,0.37,0.2472,-0.1228,0.13,0.1128,-0.0172,0.1,0.0,-0.1,0.14,0.1344,-0.0056,1.128,1.312,1.104,1.146
+Session 2,2026-12-06,0.37,0.3701,0.0001,0.16,0.1483,-0.0117,0.0,0.0,0.0,0.21,0.2218,0.0118,1.483,1.656,1.465,1.524

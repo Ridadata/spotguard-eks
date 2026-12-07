@@ -48,6 +48,7 @@ losing requests**, and measures how much it saves.
 | Autoscaling under load (T6: HPA + Karpenter) | scale out, stay within limits | 6 → 11 pods, 1 On-Demand fallback node, NodePool limits held, **0 failed requests** in 2 936 |
 | Savings on application nodes vs. all On-Demand | > 50 % | **67.6 % / 68.8 %** (live, S1 / S2); whole cluster 29.7 % / 31.1 % (calculated) |
 | Resources left after cleanup | 0 | **0** after each session, verified twice by `make leftovers` |
+| Cost of the two test sessions | covered by the credits | **$0.62** AWS-reported before credits, **$0 net** (provisional, account-level); $0.74 calculated |
 
 > Details, figures and data classes (measured / calculated / projection): [docs/RESULTS.md](docs/RESULTS.md),
 > [docs/analysis-s1.md](docs/analysis-s1.md) and [docs/analysis-s2.md](docs/analysis-s2.md) (with the comparison of
@@ -77,6 +78,7 @@ losing requests**, and measures how much it saves.
 | AWS account readiness (IAM operator user, `aws login`, quotas, Spot permissions) | ✅ done (72 PASS) |
 | Test campaign T1–T5 and measurements (Session 1) | ✅ done, cleanup verified |
 | T2 run 3 and T6 autoscaling (Session 2) | ✅ done, cleanup verified (plus a genuine Spot interruption, handled with 0 failures) |
+| Billing check (Cost Explorer, 2026-12-07) | ✅ $0.62 before credits, $0 net; provisional until the December invoice |
 | Report figures and evidence | ✅ figures generated from the measured data ([docs/figures/](docs/figures/)), session screenshots ([docs/figures/s2/screenshots/](docs/figures/s2/screenshots/)), masked raw logs ([docs/data/](docs/data/)) |
 | Video (from the Session 2 recordings; Session 3 only if a gap remains), report, slides | ⏳ in progress |
 
@@ -200,8 +202,11 @@ Protocols, measurements and result tables: **[docs/testing.md](docs/testing.md)*
 | Public IPv4 + EBS gp3 | ≈ 0.023 |
 | **Total while running** | **≈ 0.28** |
 
-- **Session 1:** cluster lifetime 1 h 23 min, **≈ $0.37 calculated**; **Session 2:** 1 h 44 min, **≈ $0.37
-  calculated** (billed figures: Cost Explorer, ≥ 24 h later). All covered by the Free Tier credits.
+- **Session 1:** cluster lifetime 1 h 23 min, **≈ $0.37 calculated**, **$0.25 AWS-reported**.
+- **Session 2:** 1 h 44 min, **≈ $0.37 calculated**, **$0.37 AWS-reported**.
+- AWS-reported means Cost Explorer before credits: account-level, rounded and provisional. The $0.62 was fully
+  covered by the promotional credits ($0 net). Reconciliation:
+  [docs/analysis-s2.md §11](docs/analysis-s2.md#11-calculated-vs-aws-reported-cost-campaign).
 - **Not created at all:** NAT gateway, load balancer, CloudWatch Logs, persistent volumes, paid FIS reports.
 - `make costs` measures live Spot and On-Demand prices and projects a 10-node cluster; Grafana shows the live
   hourly cost and savings.

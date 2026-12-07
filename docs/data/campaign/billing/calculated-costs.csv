@@ -1,0 +1,17 @@
+session,billing_day,item,service,usd,bound,source
+Session 1,2026-12-05,EKS control plane (~1.3 h),EKS,0.13,approx,analysis-s1.md §5 (published before billing)
+Session 1,2026-12-05,System node t3.large (~1.0 h),EC2-Instances,0.08,approx,analysis-s1.md §5
+Session 1,2026-12-05,Spot nodes (84 node-minutes),EC2-Instances,0.04,approx,analysis-s1.md §5
+Session 1,2026-12-05,On-Demand fallback node (3 min),EC2-Instances,0.01,below,analysis-s1.md §5
+Session 1,2026-12-05,Public IPv4,VPC,0.01,approx,analysis-s1.md §5
+Session 1,2026-12-05,EBS gp3,EC2-Other,0.01,below,analysis-s1.md §5
+Session 1,2026-12-05,AWS FIS (1 action-minute),FIS,0.10,approx,analysis-s1.md §5; testing.md (0.10 $ per action-minute)
+Session 1,2026-12-05,Total,Total,0.37,approx,analysis-s1.md §5
+Session 2,2026-12-06,EKS control plane (~1.6 h),EKS,0.16,approx,analysis-s2.md §8 (published before billing)
+Session 2,2026-12-06,System node t3.large (~1.25 h),EC2-Instances,0.10,approx,analysis-s2.md §8
+Session 2,2026-12-06,Spot nodes (about 108 node-minutes),EC2-Instances,0.05,approx,analysis-s2.md §8
+Session 2,2026-12-06,On-Demand fallback nodes (27 node-minutes),EC2-Instances,0.03,approx,analysis-s2.md §8
+Session 2,2026-12-06,Public IPv4,VPC,0.02,approx,analysis-s2.md §8
+Session 2,2026-12-06,EBS gp3,EC2-Other,0.01,below,analysis-s2.md §8
+Session 2,2026-12-06,AWS FIS (not used),FIS,0.00,exact,analysis-s2.md §8
+Session 2,2026-12-06,Total,Total,0.37,approx,analysis-s2.md §8

@@ -76,8 +76,9 @@ Windows working copy (`/mnt/c/...`): then run git from Windows only.
 - `monitoring/` — kube-prometheus-stack values; `gen_dashboard.py` generates `dashboard-spot.json`.
 - `tests/` — unit tests (stdlib `unittest`, loaded by file path).
 - `docs/` — architecture, setup, runbook, testing, RESULTS, cost analysis, troubleshooting, deliverables, audit, journal;
-  `analysis-s1.md`, `analysis-s2.md` (+ campaign comparison), `sessions.md`; `data/s1/`, `data/s2/` (ID-free
-  measured datasets), `data/campaign/` and `figures/{s1,s2,campaign}/` (generated, 300 dpi).
+  `analysis-s1.md`, `analysis-s2.md` (+ campaign comparison and billing reconciliation), `sessions.md`;
+  `data/s1/`, `data/s2/` (ID-free measured datasets), `data/campaign/billing/` (Cost Explorer export: account-level,
+  provisional; calculated costs kept separately), `data/campaign/` and `figures/{s1,s2,campaign}/` (generated, 300 dpi).
 - Raw session exports with account IDs (events, Karpenter and eksctl logs) stay in `results/` and its archive.
   Only **masked copies** go to Git, in `docs/data/<session>/raw/exports/`: every 12-digit account ID becomes
   `************` and the EKS endpoint/OIDC hashes become `<cluster-hash>`. Rescan before committing.

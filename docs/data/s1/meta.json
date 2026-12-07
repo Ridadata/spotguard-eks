@@ -9,5 +9,6 @@
   "cost_at": "12:23:15",
   "projection": "raw/projection.csv",
   "prices": "raw/prices.csv",
+  "eksctl": {"create": "raw/exports/s1-cluster.log", "delete": "raw/exports/s1-cleanup.log"},
   "figures": ["dashboard", "a0", "a1", "a2", "a3", "a4", "a5"]
 }

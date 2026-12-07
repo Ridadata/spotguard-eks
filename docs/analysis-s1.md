@@ -135,8 +135,14 @@ and even that was briefly exceeded here.
   - control plane ~1.3 h ≈ $0.13, system node ~1.0 h ≈ $0.08;
   - six Spot nodes, 84 node-minutes in total ≈ $0.04, fallback node 3 min < $0.01;
   - public IPv4 ≈ $0.01, EBS < $0.01, FIS ≈ $0.10 (1 action-minute).
-- **Billed cost:** not measured yet. Read Cost Explorer ≥ 24 h after the session (from 2026-12-06), grouped by
-  service and purchase option, filtered on `project = spotguard`.
+- **AWS-reported charge for 2026-12-05: $0.25** before credits (Cost Explorer, read 2026-12-07; account-level,
+  not filtered on the project tag, rounded, provisional). That is $0.12 below the calculated $0.37:
+  - −$0.100: no FIS line appears in the bill (not explained by the available data);
+  - −$0.017: the billed EKS hours (1.13 h) match the control plane's life, not our wider eksctl window (1.31 h);
+  - −$0.006: rounding of the other items.
+
+  The calculated figure above is kept as published. Reconciliation:
+  [analysis-s2.md §11](analysis-s2.md#11-calculated-vs-aws-reported-cost-campaign).
 
 ## 6. Instrumentation caveats
 
