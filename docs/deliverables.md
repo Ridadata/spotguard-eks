@@ -125,7 +125,8 @@ Screenshots are in [figures/s2/screenshots/](figures/s2/screenshots/) (numbered 
 - [x] Availability report: text in [data/s2/raw/prober-20261206-011438.log](data/s2/raw/prober-20261206-011438.log) (quote the last lines)
 - [ ] **No cluster needed:** green CI run on GitHub (Actions tab), `make help`, `make account-check` (the ID is masked)
 - [ ] **No cluster needed:** console budgets, ECR repository with its image, FIS experiment template (hide the top bar)
-- [ ] **No cluster needed:** Cost Explorer by *Service* and *Purchase option*, filter `project = spotguard` (from 2026-12-07 for both sessions)
+- [x] Cost Explorer by *Service*, daily, 2026-12-05/06: `13`, `14` in [figures/campaign/screenshots/](figures/campaign/screenshots/) (account-level, not tag-filtered)
+- [ ] Optional: Cost Explorer by *Purchase option*, or filtered on `project = spotguard`
 - [ ] Optional, needs a cluster (Session 3 only): CloudFormation stacks while creating, EC2 *Instance lifecycle = spot*, Karpenter Capacity dashboard
 
 ### Evidence map (what goes where)
@@ -138,6 +139,7 @@ Screenshots are in [figures/s2/screenshots/](figures/s2/screenshots/) (numbered 
 | Ch. 4.2 Interruptions · slides 9–10 | [c2](figures/campaign/c2-milestones-all-interruptions.png) milestones, [c1](figures/campaign/c1-availability-all-interruptions.png) availability, [a3 S1](figures/s1/a3-traffic-around-interruptions.png) / [a3 S2](figures/s2/a3-traffic-around-interruptions.png) traffic per node, screenshot `05` (real interruption live) | MEASURED / CALCULATED |
 | Ch. 4.2 Fallback and autoscaling · slide 10 | [a6](figures/s2/a6-t6-autoscaling.png) T6, [S2 dashboard](figures/s2/dashboard-overview.png), screenshot `08` | MEASURED |
 | Ch. 4.3 Costs · slide 11 | [a4 S1](figures/s1/a4-cost-application-vs-cluster.png) / [a4 S2](figures/s2/a4-cost-application-vs-cluster.png), [a5](figures/s1/a5-projection-10-nodes.png) projection, screenshot `07` (prices per node) | MEASURED / CALCULATED / PROJECTION |
+| Ch. 4.3 Real cost · slide 11 | [c3](figures/campaign/c3-cost-calculated-vs-aws-reported.png) calculated vs AWS-reported, Cost Explorer screenshots [`13`](figures/campaign/screenshots/13-cost-explorer-overview.png), [`14`](figures/campaign/screenshots/14-cost-explorer-breakdown-by-service.png) | CALCULATED vs MEASURED (AWS-reported, provisional) |
 | Ch. 3.7 Safety, cleanup · slide 13 | screenshots `10`–`12` | MEASURED |
 | Appendix: raw data | [data/](data/) (`raw/exports/` masked) | MEASURED |
 
@@ -229,7 +231,8 @@ moment is the interruption, with the probe staying at 100 %.
 | S2 (2026-12-06) | T1 run 2, T2 run 3, T5 replay, T6 (+ real interruption R1), screenshots, cleanup | yes (1 h 44 min) | ✅ |
 | — | Report writing (each member's chapters), slides, video from the slides, two rehearsals | no | ⏳ |
 | S3 (optional) | Recording session, only if a visual is missing | yes (~1 h) | – |
-| Final | ≥ 24 h after the last session: Cost Explorer captures; after the defense: `make cleanup-all`, final `make leftovers` | no cluster | ⏳ |
+| Billing (2026-12-07) | Cost Explorer read and exported (daily, by service), reconciled with the calculation | console, read-only | ✅ |
+| Final | After the defense: `make cleanup-all`, final `make leftovers`; the December invoice confirms the provisional figures | no cluster | ⏳ |
 
 ## 6. Likely defense questions
 
@@ -264,8 +267,10 @@ moment is the interruption, with the probe staying at 100 %.
 9. **Which workloads should not run on Spot?** Single-instance databases, long non-restartable jobs, critical
    controllers like Karpenter or monitoring. Here they run on the On-Demand node.
 10. **Does Spot reduce the EKS control plane cost?** No, it stays at $0.10/h. The saving applies to compute nodes.
-11. **How much did the project cost, and what saving did you measure?** About $0.37 per test session
-    (CALCULATED; billed figure from Cost Explorer), so well under $1 for the campaign, paid by the credits.
+11. **How much did the project cost, and what saving did you measure?** AWS reports **$0.62** for the two
+    test days before credits ($0.25 + $0.37), all covered by the promotional credits: **$0 net**. These are
+    account-level, rounded and provisional Cost Explorer figures. We had calculated $0.74; the $0.12 difference
+    is on Session 1, mostly a FIS charge we expected but that does not appear in the bill.
     Saving **67.6–68.8 %** on application nodes (MEASURED), about 30 % for the whole 3-node cluster
     (CALCULATED). 10 nodes: $779 → $331 per month, −57.5 % (PROJECTION, 2026-12-04 prices).
 12. **Why public subnets? Is it safe?**
@@ -313,6 +318,14 @@ moment is the interruption, with the probe staying at 100 %.
 23. **How reliable are your numbers?** Small samples (n = 3 for T2, 1 for T3, T4, R1), one region, `.large`
     nodes, about 2 requests/s. Every number is labelled MEASURED, CALCULATED or PROJECTION, and the raw data
     is in the repository.
+24. **Why is the AWS bill lower than your calculation?** Session 1: $0.25 billed vs $0.37 calculated.
+    - **−$0.10:** no FIS line appears in the bill. We do not know why yet; the December invoice will tell.
+    - **−$0.017:** AWS bills the EKS control plane for its life (1.13 h), while we counted from the start of
+      `eksctl create` (1.31 h). The eksctl logs show this in both sessions.
+    - **The rest:** rounding.
+
+    Session 2 matched: $0.37 vs $0.37. We kept both numbers, labelled separately
+    ([analysis-s2.md §11](analysis-s2.md#11-calculated-vs-aws-reported-cost-campaign)).
 
 ## 7. Final delivery checklist
 
@@ -321,7 +334,8 @@ moment is the interruption, with the probe staying at 100 %.
 - [x] Clean GitHub repository: README, no secret, CI green (solo mode since 2026-12-05: self-merge after green CI)
 - [x] Tests T1–T6 done (+ the real interruption R1); [RESULTS.md](RESULTS.md) filled; data, masked logs and screenshots in [docs/data/](data/) and [docs/figures/](figures/)
 - [x] Every session cleaned up and verified twice (`RESULT: nothing left. ✅`)
-- [ ] Cost Explorer: billed cost of S1 and S2 (≥ 24 h after each session) copied into [RESULTS.md](RESULTS.md)
+- [x] Cost Explorer: AWS-reported cost of S1 and S2 in [RESULTS.md](RESULTS.md) ($0.25 + $0.37 = $0.62 before credits, $0 net; provisional)
+- [ ] December invoice: confirm the provisional figures (and whether FIS was charged)
 - [ ] After the defense: `make cleanup-all`, `./scripts/check-leftovers.sh --all` green, consoles checked empty, console budgets kept (alerts after the project), Terraform budgets destroyed
 
 **Report**

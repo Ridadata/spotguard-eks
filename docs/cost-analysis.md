@@ -23,17 +23,18 @@ C_total = C_EKS + C_system node + Σ C_Spot nodes + C_On-Demand fallback + C_pub
 
 ### Demonstration budget (estimate, to compare with Cost Explorer at the end)
 
-| Session | Cluster time | Content | Estimate | Actual (CALCULATED; billed: Cost Explorer) |
-|---|---|---|---|---|
-| S0 | 0 | `make tf-apply`: ECR + FIS template and role (ECR storage ≈ $0.01/month) | ≈ $0 | ≈ $0 |
-| S1 | ~4 h + 0.6 h create/delete | T1, T2 ×2, T4, T5, captures | ≈ $1.30 | 1 h 23 min, T1–T5 incl. T3 (FIS): ≈ $0.37 |
-| S2 | ~3 h + 0.6 h | T3 ×2 (FIS ≈ $0.20–0.30 each, no paid reports), T6, `make costs` | ≈ $1.50 | 1 h 44 min, T1, T2 run 3, T5, T6: ≈ $0.37 |
-| S3 | ~3 h + 0.6 h | Final demonstration / recording | ≈ $1.00 | optional ([sessions.md](sessions.md)) |
-| S4 | 0 | `make cleanup-all`; Cost Explorer ≥ 24 h later | $0 | – |
-| **Total** | ~10 h running | | **≈ $4** (range $3.5–6; +$1 per rehearsal) | **≈ $0.74** so far |
+| Session | Cluster time | Content | Estimate | Actual, CALCULATED | Actual, AWS-reported (before credits) |
+|---|---|---|---|---|---|
+| S0 | 0 | `make tf-apply`: ECR + FIS template and role (ECR storage ≈ $0.01/month) | ≈ $0 | ≈ $0 | – (2026-12-04, not read) |
+| S1 | ~4 h + 0.6 h create/delete | T1, T2 ×2, T4, T5, captures | ≈ $1.30 | 1 h 23 min, T1–T5 incl. T3 (FIS): ≈ $0.37 | **$0.25** (2026-12-05) |
+| S2 | ~3 h + 0.6 h | T3 ×2 (FIS ≈ $0.20–0.30 each, no paid reports), T6, `make costs` | ≈ $1.50 | 1 h 44 min, T1, T2 run 3, T5, T6: ≈ $0.37 | **$0.37** (2026-12-06) |
+| S3 | ~3 h + 0.6 h | Final demonstration / recording | ≈ $1.00 | optional ([sessions.md](sessions.md)) | – |
+| S4 | 0 | `make cleanup-all`; Cost Explorer ≥ 24 h later | $0 | – | – |
+| **Total** | ~10 h running | | **≈ $4** (range $3.5–6; +$1 per rehearsal) | **≈ $0.74** | **$0.62**, all covered by credits ($0.00 net) |
 
-The estimates were made before the sessions were optimised; the actual column comes from
-[analysis-s1.md §5](analysis-s1.md) and [analysis-s2.md §8](analysis-s2.md).
+The estimates were made before the sessions were optimised. The calculated column comes from
+[analysis-s1.md §5](analysis-s1.md) and [analysis-s2.md §8](analysis-s2.md); the AWS-reported column from Cost
+Explorer (§4). Both are kept: they are different data classes.
 
 - Creation and deletion phases cost ≈ $0.19/h (control plane + system node only).
 - Not created at all: NAT gateway, load balancer, CloudWatch Logs, persistent volumes, FIS experiment reports
@@ -78,6 +79,31 @@ denied, pass the On-Demand prices manually: `--od-prices c6i.large=0.085,m6i.lar
   `project = spotguard`. Data arrives with about 24 h delay, so capture it **at the end of the project**.
   Auto-assigned public IPv4 addresses and data transfer cannot be tagged; they appear account-wide.
 
+### Result (read on 2026-12-07)
+
+| Day (UTC) | Session | AWS-reported, before credits | Calculated |
+|---|---|---|---|
+| 2026-12-05 | S1 | **$0.25** (0.2472) | ≈ $0.37 |
+| 2026-12-06 | S2 | **$0.37** (0.3701) | ≈ $0.37 |
+| **Total** | | **$0.62**; promotional credits $0.62 → **$0.00 net** | ≈ $0.74 |
+
+- **By service** (both days): EC2-Instances $0.31, EKS $0.26, VPC $0.03, EC2-Other $0.02, every other service
+  $0.00 at the displayed precision. Export: [data/campaign/billing/](data/campaign/billing/); screenshots `13` and
+  `14` in [figures/campaign/screenshots/](figures/campaign/screenshots/).
+- **Caveats:**
+  - **account-level:** daily, by service, **not filtered on the project tag**;
+  - **rounded** (cents in the console);
+  - **provisional:** the days are marked `*`, and the month is open until the invoice.
+
+  The purchase-option split (Spot vs On-Demand) was not read.
+- **Calculated vs AWS-reported:** $0.12 lower than calculated, all on 2026-12-05:
+  - no FIS line in the bill: −$0.10, cause not determined;
+  - billed EKS hours that match the control plane's life rather than our eksctl window: −$0.017;
+  - rounding: −$0.006.
+
+  Details: [analysis-s2.md §11](analysis-s2.md#11-calculated-vs-aws-reported-cost-campaign), figure
+  [c3](figures/campaign/c3-cost-calculated-vs-aws-reported.png).
+
 ## 5. Interruption risk (to weigh against the saving)
 
 - **Spot Instance Advisor** (<https://aws.amazon.com/ec2/spot/instance-advisor/>): historical interruption
@@ -97,4 +123,5 @@ denied, pass the On-Demand prices manually: `--od-prices c6i.large=0.085,m6i.lar
 - **When not to use Spot:** single-instance databases, long non-restartable jobs, critical controllers,
   applications that cannot stop cleanly in under 2 minutes.
 
-📸 `results/spot_vs_ondemand.png`, the projection table, Grafana cost panels, eks-node-viewer, Cost Explorer.
+📸 `results/spot_vs_ondemand.png`, the projection table, Grafana cost panels, eks-node-viewer, Cost Explorer
+(screenshots `13`, `14` in [figures/campaign/screenshots/](figures/campaign/screenshots/)).

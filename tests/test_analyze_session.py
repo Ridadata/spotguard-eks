@@ -1,4 +1,4 @@
-"""scripts/analyze_session.py: parsing, availability windows, milestone durations and the cost split,
+"""scripts/analyze_session.py: parsing, availability windows, milestone durations, the cost split and billing,
 plus regression checks that the committed Session 1 and Session 2 datasets still give the published results."""
 import datetime as dt
 import json
@@ -138,3 +138,45 @@ class CampaignTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BillingTest(unittest.TestCase):
+    """AWS-reported charges (Cost Explorer export, account-level, provisional) vs the published calculated costs."""
+
+    @classmethod
+    def setUpClass(cls):
+        billing = ROOT / "docs" / "data" / "campaign" / "billing"
+        cls.calculated = an.read_csv(billing / "calculated-costs.csv")
+        cls.billed = an.billing_by_day(an.read_csv(billing / "cost-explorer-daily-by-service.csv", "utf-8-sig"))
+        cls.windows = {}
+        for d in (DATA, DATA2):
+            meta = json.loads((d / "meta.json").read_text(encoding="utf-8"))
+            cls.windows[meta["session"]] = an.load_windows(d, meta)
+        cls.recon = {r["session"]: r for r in an.reconcile_costs(cls.calculated, cls.billed, cls.windows)}
+
+    def test_reported_totals(self):
+        self.assertAlmostEqual(self.billed["2026-12-05"]["Total costs"], 0.2472, places=4)
+        self.assertAlmostEqual(self.billed["2026-12-06"]["Total costs"], 0.3701, places=4)
+        self.assertAlmostEqual(sum(d["Total costs"] for d in self.billed.values()), 0.62, places=2)
+
+    def test_calculated_totals_kept(self):
+        totals = [float(r["usd"]) for r in self.calculated if r["service"] == "Total"]
+        self.assertEqual(totals, [0.37, 0.37])
+
+    def test_session1_gap_by_service(self):
+        r = self.recon["Session 1"]
+        self.assertAlmostEqual(r["difference_usd"], -0.1228, places=4)
+        self.assertEqual(r["aws_reported_fis_usd"], 0.0)  # no FIS line in the export
+        parts = r["fis_difference_usd"] + r["eks_difference_usd"] + r["rest_difference_usd"]
+        self.assertAlmostEqual(parts, r["difference_usd"], places=3)
+
+    def test_control_plane_window(self):
+        w = self.windows["Session 1"]
+        got = [w[k].strftime("%H:%M:%S") for k in ("create_start", "created", "delete_start", "deleted")]
+        self.assertEqual(got, ["11:27:54", "11:37:52", "12:44:05", "12:46:39"])
+
+    def test_billed_eks_hours_fit_created_to_deleted(self):
+        for session, r in self.recon.items():
+            with self.subTest(session=session):
+                self.assertLessEqual(r["cp_hours_created_to_delete_start"], r["eks_hours_implied_by_bill"])
+                self.assertLessEqual(r["eks_hours_implied_by_bill"], r["cp_hours_created_to_deleted"])

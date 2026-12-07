@@ -13,5 +13,6 @@
     "events": [["load on", "01:23:04"], ["R1 notice", "01:23:44"], ["load off", "01:35:26"], ["scale-in", "01:41:14"],
                ["consolidation", "01:46:39.8"]]
   },
+  "eksctl": {"create": "raw/exports/cluster.log", "delete": "raw/exports/cleanup.log"},
   "figures": ["dashboard", "a3", "a4", "a6"]
 }

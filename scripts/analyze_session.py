@@ -7,12 +7,13 @@ charts of the report, from the committed, ID-free dataset (docs/data/<session>/,
 Usage:
     python3 scripts/analyze_session.py [--data docs/data/s1] [--out docs/figures/s1]
     python3 scripts/analyze_session.py --campaign docs/data/s1 docs/data/s2 [--out docs/figures/campaign]
-                                       [--derived docs/data/campaign]
+                                       [--derived docs/data/campaign] [--billing docs/data/campaign/billing]
 
 Every figure and table states its data class:
     MEASURED    taken as-is from the session exports (Prometheus series, probe log, Karpenter timestamps)
     CALCULATED  derived from measured data (durations, fixed-window availability) or from public list prices
     PROJECTION  a hypothetical configuration (10-node cluster), not something that ran
+The AWS-reported billing figures (Cost Explorer export) are MEASURED by AWS: account-level, rounded, provisional.
 
 Needs matplotlib for the figures (the venv in docs/setup.md); the computations alone use the standard library.
 """
@@ -68,8 +69,8 @@ def availability(records, start, end):
     return len(window), fails, pct
 
 
-def read_csv(path):
-    with open(path, newline="", encoding="utf-8") as f:
+def read_csv(path, encoding="utf-8"):
+    with open(path, newline="", encoding=encoding) as f:
         return list(csv.DictReader(f))
 
 
@@ -206,6 +207,90 @@ def cost_breakdown(app_spot_h, app_od_h, list_prices):
 
 
 # ------------------------------------------------------------------ figures (matplotlib)
+EKSCTL_LINE = re.compile(r"^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}) ")
+CLUSTER_STACK = r'stack "eksctl-[\w-]+-cluster"'
+EKS_SERVICE = "Elastic Container Service for Kubernetes"
+
+
+def control_plane_window(create_lines, delete_lines):
+    """EKS control-plane milestones from the eksctl logs (MEASURED, to the second, UTC).
+
+    create_start: the cluster stack is deployed; created: first log line after the last wait on that stack;
+    delete_start: the cluster stack deletion starts; deleted: "all cluster resources were deleted".
+    """
+    def stamped(lines):
+        for line in lines:
+            m = EKSCTL_LINE.match(line)
+            if m:
+                yield dt.datetime.strptime(m.group(1), "%Y-%m-%d %H:%M:%S").replace(tzinfo=dt.timezone.utc), line
+    w, last_wait = {}, None
+    create = list(stamped(create_lines))
+    for i, (t, line) in enumerate(create):
+        if re.search("deploying " + CLUSTER_STACK, line):
+            w["create_start"] = t
+        elif re.search("waiting for CloudFormation " + CLUSTER_STACK, line):
+            last_wait = i
+    if last_wait is not None and last_wait + 1 < len(create):
+        w["created"] = create[last_wait + 1][0]
+    for t, line in stamped(delete_lines):
+        if re.search("will delete " + CLUSTER_STACK, line):
+            w["delete_start"] = t
+        elif "all cluster resources were deleted" in line:
+            w["deleted"] = t
+    return w
+
+
+def billing_by_day(rows):
+    """Cost Explorer CSV export (daily, by service; read it as utf-8-sig, it starts with a BOM)
+    -> {day: {service: usd}}; the 'Service total' row is skipped."""
+    days = {}
+    for r in rows:
+        r = {k.replace("($)", ""): v for k, v in r.items()}
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", r["Service"]):
+            days[r["Service"]] = {k: float(v or 0) for k, v in r.items() if k != "Service"}
+    return days
+
+
+def _hours(a, b):
+    return (b - a).total_seconds() / 3600
+
+
+def reconcile_costs(calculated, billed, windows, eks_usd_h=0.10):
+    """Calculated (published) vs AWS-reported cost per session, split into EKS, FIS and the rest.
+
+    calculated: rows of calculated-costs.csv; billed: billing_by_day(); windows: {session: control_plane_window()}.
+    The EKS hours implied by the bill are compared with the control-plane windows of the eksctl logs.
+    """
+    rows = []
+    for session in dict.fromkeys(r["session"] for r in calculated):
+        items = [r for r in calculated if r["session"] == session]
+        day = items[0]["billing_day"]
+        b = billed[day]
+
+        def calc(service):
+            return round(sum(float(r["usd"]) for r in items if r["service"] == service), 4)
+
+        fis = round(sum((v for k, v in b.items() if "Fault Injection" in k), 0.0), 4)
+        total_c, total_r = calc("Total"), round(b["Total costs"], 4)
+        eks_c, eks_r = calc("EKS"), round(b.get(EKS_SERVICE, 0.0), 4)
+        w = windows[session]
+        rows.append({
+            "session": session, "billing_day": day,
+            "calculated_usd": total_c, "aws_reported_usd": total_r, "difference_usd": round(total_r - total_c, 4),
+            "calculated_eks_usd": eks_c, "aws_reported_eks_usd": eks_r, "eks_difference_usd": round(eks_r - eks_c, 4),
+            "calculated_fis_usd": calc("FIS"), "aws_reported_fis_usd": fis,
+            "fis_difference_usd": round(fis - calc("FIS"), 4),
+            "calculated_rest_usd": round(total_c - eks_c - calc("FIS"), 4),
+            "aws_reported_rest_usd": round(total_r - eks_r - fis, 4),
+            "rest_difference_usd": round((total_r - eks_r - fis) - (total_c - eks_c - calc("FIS")), 4),
+            "eks_hours_implied_by_bill": round(eks_r / eks_usd_h, 3),
+            "cp_hours_create_start_to_deleted": round(_hours(w["create_start"], w["deleted"]), 3),
+            "cp_hours_created_to_delete_start": round(_hours(w["created"], w["delete_start"]), 3),
+            "cp_hours_created_to_deleted": round(_hours(w["created"], w["deleted"]), 3),
+        })
+    return rows
+
+
 def _style(plt):
     plt.rcParams.update({
         "figure.dpi": 100, "savefig.dpi": 300, "font.size": 9, "axes.titlesize": 10, "axes.titleweight": "bold",
@@ -502,6 +587,59 @@ def plot_prices(prices, out, plt):
     plt.close(fig)
 
 
+def plot_billing(recon, credits, out, plt):
+    """Calculated (published) vs AWS-reported cost per session, and the largest gap split into its parts."""
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(7.5, 3.4), gridspec_kw={"width_ratios": [1, 1.35]})
+    x = range(len(recon))
+    calc = [r["calculated_usd"] for r in recon]
+    rep = [r["aws_reported_usd"] for r in recon]
+    for dx, vals, color, label in ((-0.19, calc, YELLOW, "Calculated (published estimate)"),
+                                   (0.19, rep, AQUA, "AWS-reported (Cost Explorer)")):
+        bars = a1.bar([i + dx for i in x], vals, width=0.36, color=color, label=label)
+        for b, v in zip(bars, vals):
+            a1.annotate(f"${v:.2f}", (b.get_x() + b.get_width() / 2, v), xytext=(0, 2), textcoords="offset points",
+                        ha="center", fontsize=7.5, color=INK)
+    a1.set_xticks(list(x), [f"{r['session']}\n{r['billing_day']}" for r in recon], fontsize=8)
+    a1.set_ylabel("$ per session (before credits)")
+    a1.set_ylim(0, max(calc + rep) * 1.45)
+    a1.set_title("Cost per session", loc="left")
+    a1.legend(fontsize=6.5, loc="upper left")
+    a1.grid(axis="x", visible=False)
+
+    r = max(recon, key=lambda row: abs(row["difference_usd"]))
+    steps = [("FIS: no line\nin the bill", r["fis_difference_usd"]),
+             (f"EKS: {r['eks_hours_implied_by_bill']:.2f} h\nbilled, not "
+              f"{r['cp_hours_create_start_to_deleted']:.2f}", r["eks_difference_usd"]),
+             ("EC2, IPv4,\nEBS, other", r["rest_difference_usd"])]
+    level = r["calculated_usd"]
+    a2.bar(0, level, width=0.6, color=YELLOW)
+    a2.annotate(f"${level:.2f}", (0, level), xytext=(0, 2), textcoords="offset points", ha="center", fontsize=7.5)
+    for i, (name, delta) in enumerate(steps, start=1):
+        a2.bar(i, abs(delta), bottom=min(level, level + delta), width=0.6, color="#bdbdbd")
+        a2.plot([i - 1.3, i + 0.3], [level, level], color=INK2, linewidth=0.6, linestyle=(0, (2, 2)))
+        a2.annotate(f"{'+' if delta >= 0 else '-'}${abs(delta):.3f}", (i, max(level, level + delta)), xytext=(0, 2),
+                    textcoords="offset points", ha="center", fontsize=7.5, color=INK)
+        level += delta
+    end = len(steps) + 1
+    a2.plot([end - 1.3, end + 0.3], [level, level], color=INK2, linewidth=0.6, linestyle=(0, (2, 2)))
+    a2.bar(end, r["aws_reported_usd"], width=0.6, color=AQUA)
+    a2.annotate(f"${r['aws_reported_usd']:.3f}", (end, r["aws_reported_usd"]), xytext=(0, 2),
+                textcoords="offset points", ha="center", fontsize=7.5)
+    a2.set_xticks(range(end + 1), ["Calculated"] + [s[0] for s in steps] + ["AWS-\nreported"], fontsize=7)
+    a2.set_ylim(0, r["calculated_usd"] * 1.2)
+    a2.set_title(f"{r['session']}: the ${abs(r['difference_usd']):.2f} gap, by service", loc="left")
+    a2.grid(axis="x", visible=False)
+    c, usd = credits[0], lambda v: r"\$" + f"{float(v):.2f}"  # escaped: two "$" would start matplotlib math text
+    _footer(fig, f"Campaign: calculated {usd(sum(calc))}; AWS-reported {usd(c['charges_before_credits_usd'])} before"
+                 f" credits, credits -{usd(c['credits_usd'])}, net {usd(c['net_usd'])}." + LF +
+                 "Calculated: estimates published before billing (rounded). AWS-reported: Cost Explorer, daily by service,"
+                 " charges before credits," + LF + "account-level (not filtered on the project tag), rounded, provisional"
+                 " (billing month still open); read on 2026-12-07.")
+    fig.tight_layout(rect=(0, 0.12, 1, 1))
+    fig.savefig(out / "c3-cost-calculated-vs-aws-reported.png")
+    plt.close(fig)
+
+
 def plot_projection(projection, out, plt):
     fig, ax = plt.subplots(figsize=(7.5, 2.6))
     names = [r["scenario"] for r in projection]
@@ -667,13 +805,22 @@ def run_session(data, out):
         print({k: (round(v, 4) if isinstance(v, float) else v) for k, v in cost.items() if k != "fixed"})
 
 
-def run_campaign(dirs, out, derived):
-    """Every interruption run of every session on the same 300 s window: availability and milestones."""
-    metrics = []
+def load_windows(d, meta):
+    """Control-plane window of one session from its eksctl logs (meta["eksctl"])."""
+    read = lambda key: (d / meta["eksctl"][key]).read_text(encoding="utf-8").splitlines()  # noqa: E731
+    return control_plane_window(read("create"), read("delete"))
+
+
+def run_campaign(dirs, out, derived, billing=None):
+    """Every interruption run of every session on the same 300 s window: availability and milestones.
+    With a billing directory: calculated vs AWS-reported cost per session (figure c3)."""
+    metrics, windows = [], {}
     for d in dirs:
         meta = load_session(d)
         for m in meta[5]:
             metrics.append({"session": meta[0]["session"], **m})
+        if "eksctl" in meta[0]:
+            windows[meta[0]["session"]] = load_windows(d, meta[0])
     order = {"T2": 0, "T3": 1, "R1": 2, "T4": 3}  # notice-based runs first, the no-notice baseline last
     metrics.sort(key=lambda m: (order.get(m["test"].split()[0], 9), m["test"]))
     write_rows(derived / "interruption-comparison.csv", metrics)
@@ -687,6 +834,13 @@ def run_campaign(dirs, out, derived):
     print(f"{len(metrics)} interruption runs from {len(dirs)} sessions written to {out} and {derived}")
     for r in campaign_t2(metrics):
         print(r)
+    if billing and billing.is_dir():
+        recon = reconcile_costs(read_csv(billing / "calculated-costs.csv"),
+                                billing_by_day(read_csv(billing / "cost-explorer-daily-by-service.csv", "utf-8-sig")), windows)
+        write_rows(derived / "cost-reconciliation.csv", recon)
+        plot_billing(recon, read_csv(billing / "credits.csv"), out, plt)
+        for r in recon:
+            print(r)
 
 
 def main():
@@ -695,9 +849,12 @@ def main():
     ap.add_argument("--out", help="figure directory (default: docs/figures/<session dir> or docs/figures/campaign)")
     ap.add_argument("--campaign", nargs="+", metavar="DATA_DIR", help="compare the interruption runs of several sessions")
     ap.add_argument("--derived", default="docs/data/campaign", help="campaign tables directory")
+    ap.add_argument("--billing", default="docs/data/campaign/billing",
+                    help="Cost Explorer export + calculated costs (campaign mode; skipped if missing)")
     args = ap.parse_args()
     if args.campaign:
-        run_campaign([Path(d) for d in args.campaign], Path(args.out or "docs/figures/campaign"), Path(args.derived))
+        run_campaign([Path(d) for d in args.campaign], Path(args.out or "docs/figures/campaign"), Path(args.derived),
+                     Path(args.billing))
     else:
         data = Path(args.data)
         run_session(data, Path(args.out or Path("docs/figures") / data.name))

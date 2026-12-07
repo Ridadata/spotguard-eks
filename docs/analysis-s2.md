@@ -16,6 +16,7 @@ triggered by the project. Data classes as in [analysis-s1.md](analysis-s1.md): *
 | Live screenshots taken during the session (terminal panes, Grafana, app, consoles after cleanup) | [`figures/s2/screenshots/`](figures/s2/screenshots/) | yes (account ID blacked out in the console capture) |
 | Kubernetes events, full Karpenter controller log, eksctl and session logs, NodeClaim/node/pod/HPA captures | [`data/s2/raw/exports/`](data/s2/raw/exports/) | yes, **masked** (account IDs → `************`) |
 | The same files unmasked | `results/s2/` and `results/archive/S2-2026-12-06.tar.gz` (+ `.SHA256SUMS`) | **no**: they contain the account ID |
+| Billing: Cost Explorer export (daily, by service), the published calculated costs, the credits read in the console | [`data/campaign/billing/`](data/campaign/billing/) | yes (no account ID) |
 
 `make analyze` regenerates every figure and derived table, offline. `tests/test_analyze_session.py` checks
 that both datasets still give the published values.
@@ -30,6 +31,7 @@ that both datasets still give the published values.
 | [`s2/a6-t6-autoscaling.png`](figures/s2/a6-t6-autoscaling.png) | T6: HPA CPU signal, desired / Running / Pending pods, Spot and On-Demand nodes | MEASURED |
 | [`campaign/c1-availability-all-interruptions.png`](figures/campaign/c1-availability-all-interruptions.png) | Failed requests and availability for all 6 interruption runs, same 300 s window | CALCULATED from MEASURED |
 | [`campaign/c2-milestones-all-interruptions.png`](figures/campaign/c2-milestones-all-interruptions.png) | t0 → t1 → t2 → t3 and t4 for all 6 runs, with the EC2 reclaim deadline for T3 and R1 | MEASURED timestamps, CALCULATED durations |
+| [`campaign/c3-cost-calculated-vs-aws-reported.png`](figures/campaign/c3-cost-calculated-vs-aws-reported.png) | Cost per session, calculated vs AWS-reported, and the Session 1 gap split by service (§11) | CALCULATED vs MEASURED (AWS-reported, provisional) |
 
 **Live screenshots (operator, during the session),** in [`figures/s2/screenshots/`](figures/s2/screenshots/).
 They illustrate; every number above comes from the exported files.
@@ -176,8 +178,9 @@ lifetime 00:32:28 → 02:16:18, 1 h 44 min):
 - two On-Demand fallback nodes (c6a.large), 27 node-minutes ≈ $0.03;
 - public IPv4 ≈ $0.02, EBS < $0.01, no FIS.
 
-**Billed cost:** not measured yet. Read Cost Explorer ≥ 24 h after the session, grouped by service and
-purchase option, filtered on `project = spotguard`.
+**AWS-reported charge for 2026-12-06: $0.37** before credits (Cost Explorer; account-level, rounded,
+provisional). The total matches the calculation, but by offsetting differences: EKS $0.012 lower, EC2 and the
+rest $0.012 higher ([§11](#11-calculated-vs-aws-reported-cost-campaign)).
 
 ## 9. Incidents and caveats
 
@@ -204,4 +207,66 @@ purchase option, filtered on `project = spotguard`.
 | Return to Spot by consolidation | T5 ×2, T6 (multi-node replace) | ✅ demonstrated |
 | Cost guardrail under load | T6: limits held, 2 pods Pending, no extra node | ✅ demonstrated |
 | Savings on application nodes | 67.6 % (S1), 68.8 % (S2) MEASURED | ✅ |
-| Billed cost of the sessions | Cost Explorer | ⏳ after 24 h |
+| Cost of the test campaign | Calculated $0.74; AWS-reported $0.62 before credits ($0.25 + $0.37), $0 net after credits | ✅ provisional AWS figures (§11) |
+
+## 11. Calculated vs AWS-reported cost (campaign)
+
+**Source.** On 2026-12-07 the operator read AWS Cost Explorer in the console: daily granularity, grouped by
+service, 2026-12-05 to 2026-12-06, and exported it as CSV
+([`data/campaign/billing/cost-explorer-daily-by-service.csv`](data/campaign/billing/cost-explorer-daily-by-service.csv);
+screenshots [`13`](figures/campaign/screenshots/13-cost-explorer-overview.png) and
+[`14`](figures/campaign/screenshots/14-cost-explorer-breakdown-by-service.png)). The promotional credits were
+read in the console; they are not in the export ([`credits.csv`](data/campaign/billing/credits.csv)).
+
+**What these figures are, and are not:**
+
+- **Account-level:** the view covers every service of the account and is **not filtered on the
+  `project = spotguard` tag**. The account only ran this project, but the figures are not tag-attributed.
+  Services the project never used directly (S3, Secrets Manager, Glue, SNS) are listed at $0.00 on 2026-12-06.
+- **Rounded:** the console shows cents. The CSV has more digits (used below), which are still AWS estimates.
+- **Provisional:** both days are marked `*` in the console, and the billing month is still open. The figures can
+  change until the December invoice.
+- **Before credits:** $0.62 of charges, $0.62 of promotional credits applied, **$0.00 net**.
+- **Day = session:** Cost Explorer days are UTC days. Each session ran entirely within one of them: S1 on
+  2026-12-05 (11:23 → 12:49 UTC), S2 on 2026-12-06 (00:32 → 02:16 UTC).
+
+**Per service.** Calculated values are the estimates published before billing (§8, [analysis-s1.md §5](analysis-s1.md)),
+kept unchanged in [`calculated-costs.csv`](data/campaign/billing/calculated-costs.csv). AWS-reported values are
+MEASURED by AWS (provisional).
+
+| Cost Explorer service | S1 calculated | S1 AWS-reported (2026-12-05) | S2 calculated | S2 AWS-reported (2026-12-06) |
+|---|---|---|---|---|
+| EKS (control plane) | ≈ 0.13 | 0.1128 | ≈ 0.16 | 0.1483 |
+| EC2-Instances (system node + Karpenter nodes) | ≈ 0.12–0.13 (0.08 + 0.04 + < 0.01) | 0.1162 | ≈ 0.18 (0.10 + 0.05 + 0.03) | 0.1902 |
+| VPC (public IPv4) | ≈ 0.01 | 0.0119 | ≈ 0.02 | 0.0180 |
+| EC2-Other (EBS volumes) | < 0.01 | 0.0061 | < 0.01 | 0.0136 |
+| AWS FIS | ≈ 0.10 | **no line** | 0 (not used) | no line |
+| ECR, S3, Secrets Manager, CloudFormation, KMS, SQS, Glue, SNS | not counted | 0.0001 | not counted | 0.0001 |
+| **Total ($)** | **≈ 0.37** | **0.2472** | **≈ 0.37** | **0.3701** |
+
+**Campaign:** calculated **$0.74**, AWS-reported **$0.62** before credits. The whole $0.12 gap is on 2026-12-05
+(Session 1).
+
+### Session 1 gap: offline investigation
+
+The gap is split by service in [`cost-reconciliation.csv`](data/campaign/cost-reconciliation.csv) (generated by
+`make analyze`) and in figure c3 (right).
+
+| Part | Difference | What the data shows | Explained? |
+|---|---|---|---|
+| AWS FIS | **−$0.100** | The calculation counted one FIS action-minute at the list price in [testing.md](testing.md) ($0.10). The experiment ran: initiating 12:09:12, running 12:09:25, completed 12:09:36 ([trigger log](data/s1/raw/exports/s1-T3-trigger.log)), and its Spot interruption notice reached Karpenter at 12:09:30 ([T3 timeline](data/s1/raw/T3-timeline.txt)). Yet the export lists 12 services for these two days, and none is FIS. | **No.** The available data does not say why no FIS charge appears. To check: Cost Explorer filtered on the FIS service once the month is closed, or the December invoice (*Bills*), which lists every charged service. |
+| EKS | **−$0.017** | The bill implies 1.128 cluster-hours at $0.10/h (CALCULATED). The calculation used the whole eksctl window, 1.312 h: creation start 11:27:54 → deletion end 12:46:39. In the eksctl logs ([create](data/s1/raw/exports/s1-cluster.log), [delete](data/s1/raw/exports/s1-cleanup.log)), the control plane is created at 11:37:52 and its stack deletion starts at 12:44:05. Created → deletion start = 1.104 h; created → deleted = 1.146 h. The billed hours fall inside that range. | **Consistent, not proven.** Session 2 shows the same: 1.483 h billed vs 1.465–1.524 h, full window 1.656 h. The billed EKS time matches the life of the control plane, without the ~10 min (S1) / ~8 min (S2) creation phase that our window included. The export does not show AWS's metering start and stop, so this is a consistency check on two sessions. |
+| EC2, IPv4, EBS, other | −$0.006 | 0.1344 reported vs 0.14 calculated (the total minus EKS and FIS). | Within the rounding of the published estimate, whose parts were given as "≈" and "< 0.01". |
+| **Total** | **−$0.123** | 0.2472 − 0.37 | FIS part open |
+
+**Session 2:** the totals agree ($0.3701 vs ≈ $0.37), but by offsetting differences:
+- EKS: −$0.012, the same window effect as in Session 1.
+- The rest: +$0.012. EC2-Instances is 0.1902 vs ≈ 0.18, and EC2-Other is 0.0136 vs < 0.01.
+
+The export does not split EC2-Other by usage type, so its excess over the EBS estimate is not attributed.
+
+**What this changes:**
+- **The savings: nothing.** They compare hourly prices (MEASURED live) and do not depend on the bill.
+- **The session estimates:** they were on the safe side overall, by $0.12 (16 %).
+- **Future estimates:** count EKS from the end of control-plane creation (an observation from two sessions),
+  and treat FIS as unconfirmed until the invoice. All AWS figures above stay **provisional** until then.

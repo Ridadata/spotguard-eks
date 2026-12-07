@@ -1,0 +1,2 @@
+period,charges_before_credits_usd,credits_usd,net_usd,source
+2026-12-05 to 2026-12-06,0.62,0.62,0.00,"AWS console, read by the operator on 2026-12-07 (credits are not in the Cost Explorer CSV export)"

@@ -21,6 +21,20 @@ cost table and the timeline of each test. Never paste credentials, account IDs o
 
 ## Entries
 
+### 2026-12-07 — Billing check (Cost Explorer, console, read-only) — Rida
+
+- No AWS session, no cluster, nothing created. Cost Explorer read in the console by the operator.
+- Done: daily cost by service for 2026-12-05 and 2026-12-06, exported as CSV, plus 2 screenshots
+  ([data/campaign/billing/](data/campaign/billing/), [figures/campaign/screenshots/](figures/campaign/screenshots/)).
+- Measurements (AWS-reported, before credits; account-level, rounded, provisional):
+  - 2026-12-05 (S1): $0.25;
+  - 2026-12-06 (S2): $0.37;
+  - total $0.62, promotional credits $0.62, net $0.00.
+- Compared with the calculation ($0.74): −$0.12, all on S1. There is no FIS line in the bill (−$0.10, cause not
+  determined); the billed EKS hours match the control plane's life, not our eksctl window (−$0.017).
+  Details in [analysis-s2.md §11](analysis-s2.md#11-calculated-vs-aws-reported-cost-campaign).
+- Still open: the December invoice confirms or changes the provisional figures (and the FIS line).
+
 ### 2026-12-06 — S2 T2 run 3 + T6 autoscaling — Rida (operator) + Claude Code (execution)
 
 - Start (UTC): cluster 00:32:28 → deleted, cleanup verified 02:16:18 — Duration: cluster lifetime 1:43:50
@@ -52,8 +66,8 @@ cost table and the timeline of each test. Never paste credentials, account IDs o
     automatically, analysed as R1 (analysis-s2.md §5).
 - `make cleanup` result: ✅ nothing left (01:55:34 → 02:16:18, 20 min 44 s); second `make leftovers` 5 min
   later (02:21:22): ✅ nothing left
-- Estimated cost: ≈ $0.37 (per resource lifetime, [analysis-s2.md](analysis-s2.md) §8); real figure from Cost
-  Explorer ≥ 24 h later.
+- Estimated cost: ≈ $0.37 (per resource lifetime, [analysis-s2.md](analysis-s2.md) §8); AWS-reported for
+  2026-12-06: $0.37 before credits (Cost Explorer, provisional, read 2026-12-07).
 - Cleanup verified (`make leftovers` ✅): yes
 
 ### 2026-12-05 — S1 functional tests (T1–T5) — Rida (operator) + Claude Code (execution)
@@ -81,8 +95,8 @@ cost table and the timeline of each test. Never paste credentials, account IDs o
 - `make cleanup` result: ✅ nothing left (12:30:02 → 12:49:29, 19 min 27 s); second `make leftovers` at
   12:49:55: ✅. The tagging API still listed terminated instances, deleted volumes, ENIs and the subnet, closed
   Spot requests and instant-fleet records: all checked one by one, none billable.
-- Estimated cost: ≈ $0.37 (recalculated per node lifetime in [analysis-s1.md](analysis-s1.md) §5); real figure from
-  Cost Explorer ≥ 24 h later.
+- Estimated cost: ≈ $0.37 (recalculated per node lifetime in [analysis-s1.md](analysis-s1.md) §5); AWS-reported
+  for 2026-12-05: $0.25 before credits (Cost Explorer, provisional, read 2026-12-07).
 - Cleanup verified (`make leftovers` ✅): yes
 
 ### 2026-12-04 — S0 readiness checks (read-only) — Rida

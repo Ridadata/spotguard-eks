@@ -78,7 +78,8 @@ These screenshots need no cluster. Take them first:
 - [ ] `make account-check` output (the account ID is already masked)
 - [ ] AWS console: the two budgets, the ECR repository with its image, the FIS experiment template
 - [ ] GitHub: the repository tree, a green CI run, `make help` in the terminal
-- [ ] Cost Explorer (from 2026-12-06): cost by service and by *Purchase option*, filter `project = spotguard`
+- [x] Cost Explorer: cost by service, daily, read 2026-12-07 (screenshots `13`, `14` in
+  [figures/campaign/screenshots/](figures/campaign/screenshots/); *Purchase option* and tag filter not read)
 - [ ] The figures of [analysis-s1.md](analysis-s1.md) (they replace the S1 Grafana screenshots that do not exist)
 
 **Recording set-up:**
