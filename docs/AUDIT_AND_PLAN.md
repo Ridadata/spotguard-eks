@@ -1,5 +1,12 @@
 # Audit and delivery plan (pre-AWS)
 
+> [!NOTE]
+> **Historical document (2026-11-30 to 2026-12-04), kept as written.** It records the state before any AWS
+> session, so its ⏳ items ("measurements pending", open blockers, reviews pending) are no longer current. The
+> sessions, results and costs are in [RESULTS.md](RESULTS.md), [analysis-s1.md](analysis-s1.md) and
+> [analysis-s2.md](analysis-s2.md); the current status is in the [README](../README.md) and
+> [deliverables.md](deliverables.md). Final release: `v1.0.0` (2026-12-07).
+
 | | |
 |---|---|
 | **Project** | SpotGuard (`Ridadata/spotguard-eks`): renamed from `spot-k8s-ensah` on 2026-12-01. Cluster `spotguard`, tag `project=spotguard` |

@@ -3,7 +3,7 @@
 Session 2 ran T1 (run 2), **T2 run 3**, a T5 replay and **T6** (HPA + Karpenter under load). During T6, AWS
 reclaimed one of our Spot instances for real. That run is called **R1**: a genuine Spot interruption, not
 triggered by the project. Data classes as in [analysis-s1.md](analysis-s1.md): **MEASURED**, **CALCULATED**,
-**PROJECTION**.
+**PROJECTION**, and **MEASURED (AWS-reported)** for the billing figures (§11).
 
 ## 1. Data and reproducibility
 

@@ -82,8 +82,9 @@ cost table and the timeline of each test. Never paste credentials, account IDs o
   - export before deletion: Karpenter logs, full probe log, NodeClaim history, Prometheus time series of
     the 12 dashboard panels (`results/prometheus-S1.json`).
 - Measurements (copied into docs/RESULTS.md): T1 NodeClaims Ready in 32/37 s; T2 100 % / 100 %
-  (replacement Ready +41 s both runs); T3 100 % (old node gone 86 s after the notice); T4 99.82 % (1 failed
-  request); T5 fallback node Ready in 37 s, removed by consolidation 112 s after `inflate=0`; savings 67.6 %.
+  (replacement Ready +41 s both runs); T3 100 % (old node gone 86 s after the notice); T4 99.82 % over the
+  availability-report window (99.83 % over the fixed 300 s window; 1 failed request); T5 fallback node
+  Ready in 37 s, removed by consolidation 112 s after `inflate=0`; savings 67.6 %.
 - Issues met and how they were solved:
   - `make image`: `error saving credentials … The stub received bad data` (Docker Desktop's Windows
     credential store vs the large ECR token) → temporary `DOCKER_CONFIG` without credential store, deleted

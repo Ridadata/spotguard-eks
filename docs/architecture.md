@@ -70,7 +70,7 @@ sequenceDiagram
   EB->>Q: "EC2 Spot Instance Interruption Warning" message
   Q->>K: Message received
   K->>K: Pool (type, zone) marked unavailable
-  K->>N: Taint + cordon (no new pods)
+  K->>N: Taint karpenter.sh/disrupted NoSchedule (no new pods, no cordon)
   par Early replacement
     K->>EC2: CreateFleet (another Spot pool, else On-Demand)
     EC2-->>R: Instance launched, node Ready (~1 minute)
@@ -125,12 +125,17 @@ sequenceDiagram
 | `spot` NodePool limit (2 × `.large`) | 4 | Spot: **4 ≤ 5** |
 | Application: 6 pods × 500m CPU | 3 | A `.large` node (≈ 1.8 vCPU free) fits **3 pods**, hence exactly **2 Spot nodes** |
 
-During an interruption, the old node still counts against the `spot` limit and the Spot quota until it is
-gone. With the default limits, the replacement therefore goes to the **On-Demand fallback**, and
-consolidation brings it back to Spot afterwards. That makes a good demonstration.
+**Observed (Sessions 1 and 2):** with the default limits, the replacement was a **Spot** node in all five
+interruptions with a notice (T2 ×3, T3, R1). Karpenter does not count a node that is being deleted against the
+`spot` limit, so the interrupted node's 2 vCPU are available to its replacement
+([analysis-s1.md §4](analysis-s1.md)), and EC2 accepted the extra Spot instance for the ~90 s overlap. The
+**On-Demand fallback** was used when the `spot` limit was really full: T5 (`inflate`) and the T6 scale-out
+([analysis-s2.md §6–7](analysis-s2.md)). It would also be used if EC2 refused the Spot capacity (quota or
+`InsufficientInstanceCapacity`). Consolidation then returned to Spot every time.
 
-With **higher quotas** (≥ 8 Spot vCPUs), you can raise the `spot` limit to 6 so the replacement is
-**directly Spot**. Keep `instance-cpu: ["2"]`: bigger nodes would put more replicas behind one interruption.
+With **higher quotas** (≥ 8 Spot vCPUs), the `spot` limit can be raised to 6, which leaves room for a Spot
+scale-out before the On-Demand fallback is needed. Keep `instance-cpu: ["2"]`: bigger nodes would put more
+replicas behind one interruption.
 Always keep limits below the quotas. Quotas are the only hard cap, because NodePool limits are checked
 asynchronously and can be overshot during a fast scale-out.
 
