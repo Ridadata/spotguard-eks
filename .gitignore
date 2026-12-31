@@ -29,6 +29,7 @@ venv/
 .env
 .env.*
 env.local.sh
+*credentials*.csv
 *.pem
 *.key
 *.p12

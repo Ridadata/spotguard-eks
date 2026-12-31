@@ -186,7 +186,7 @@ def start_draining(server, drain_seconds=DRAIN_SECONDS):
 
 
 def main():
-    server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
+    server = ThreadingHTTPServer((os.environ.get("BIND_ADDRESS", "0.0.0.0"), PORT), Handler)
     server.daemon_threads = True
 
     def on_signal(signum, _frame):

@@ -38,7 +38,7 @@ fmt: ## Format the Terraform files
 	terraform -chdir=terraform fmt -recursive
 
 app-run: ## Run the demo app locally on http://localhost:8080 (Ctrl+C shows the graceful drain)
-	PORT=8080 $(PY) app/app.py
+	BIND_ADDRESS=127.0.0.1 PORT=8080 $(PY) app/app.py
 
 docker-build: ## Build the app image locally (linux/amd64)
 	docker build --platform linux/amd64 -t spot-demo:dev app/
