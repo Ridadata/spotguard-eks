@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 390" width="1200" height="390" role="img" aria-labelledby="title desc">
+<title id="title">SpotGuard | Amazon EKS on EC2 Spot</title>
+<desc id="desc">During a real EC2 Spot interruption, Karpenter detected the notice at 3.1 seconds. A replacement was ready at 42.7 seconds. The old node was gone at 88.8 seconds.</desc>
+<defs>
+  <linearGradient id="sky" x2="1" y2=".35"><stop stop-color="#08152a"/><stop offset="1" stop-color="#103346"/></linearGradient>
+  <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#b4eaff" opacity=".14"/></pattern>
+  <g id="pod" stroke-linejoin="round" stroke-width="2.5"><path d="M0 0 30 -15 60 0 30 15Z" fill="#92fbe3"/><path d="M0 0 30 15V49L0 34Z" fill="#28bba6"/><path d="M30 15 60 0V34L30 49Z" fill="#137f80"/></g>
+</defs>
+<rect width="1200" height="390" rx="20" fill="url(#sky)"/>
+<rect x="640" width="550" height="240" fill="url(#dots)"/>
+<g font-family="Segoe UI, Arial, sans-serif" fill="#f4faff">
+<text x="54" y="56" font-size="18" font-weight="bold" letter-spacing="3" fill="#68efce">AMAZON EKS   /   EC2 SPOT</text>
+<text x="48" y="149" font-size="98" letter-spacing="-4" font-weight="bold">Spot<tspan fill="#68efce">Guard</tspan></text>
+<text x="54" y="201" font-size="27" fill="#d1e2f5">Keeping requests flowing when AWS reclaims a node</text>
+<g transform="translate(927 32)" stroke="#58dbc8" fill="none">
+<path d="M-152 115 0 39 152 115 0 191Z" fill="#0a202f" stroke-width="2"/>
+<path d="M-152 115v13L0 204 152 128V115M0 191v13" opacity=".65"/>
+<g stroke="#092439"><use href="#pod" x="-30" y="47"/><use href="#pod" x="-96" y="80"/><use href="#pod" x="-30" y="113"/></g>
+<path d="M36 80 66 65 96 80V114L66 129 36 114Z M36 80 66 95 96 80 M66 95V129" stroke="#ffb45c" stroke-width="2" stroke-dasharray="5 4"/>
+<use href="#pod" x="36" y="2" stroke="#092439"/>
+<path d="M112 16V66m-7-7 7 7 7-7" stroke-width="3"/>
+</g>
+<path d="M54 257H1146" stroke="#46647a"/>
+<text x="54" y="302" font-size="17" letter-spacing="2" font-weight="bold" fill="#ffba66">REAL RECLAIM</text>
+<text x="54" y="343" font-size="23" font-weight="bold">562 / 562 OK</text>
+<path d="M299 309H1102" stroke="#68efce" stroke-width="3"/>
+<g fill="#68efce"><circle cx="299" cy="309" r="6" fill="#ffba66"/><circle cx="512" cy="309" r="6"/><circle cx="782" cy="309" r="6"/><circle cx="1102" cy="309" r="6"/></g>
+<g font-size="22" font-weight="bold" text-anchor="middle"><text x="299" y="296">0 s</text><text x="512" y="296">3.1 s</text><text x="782" y="296">42.7 s</text><text x="1102" y="296">88.8 s</text></g>
+<g font-size="20" fill="#c6dceb" text-anchor="middle"><text x="299" y="348">EC2 warning</text><text x="512" y="348">Detected</text><text x="782" y="348">Replacement ready</text><text x="1091" y="348">Old node gone</text></g>
+</g></svg>

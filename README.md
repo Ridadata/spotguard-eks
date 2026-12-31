@@ -1,284 +1,115 @@
-<div align="center">
+<p align="center">
+  <img width="100%" src="docs/images/spotguard.svg" alt="SpotGuard on Amazon EKS. During a real EC2 reclaim, Karpenter detected the warning after 3.1 seconds, the replacement was ready after 42.7 seconds, and the old node was gone after 88.8 seconds.">
+</p>
+
+<p align="center">
+  <a href="https://github.com/Ridadata/spotguard-eks/actions/workflows/ci.yaml"><img src="https://github.com/Ridadata/spotguard-eks/actions/workflows/ci.yaml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/Amazon_EKS-1.36-ffac48?labelColor=10263c" alt="Amazon EKS 1.36">
+  <img src="https://img.shields.io/badge/Karpenter-1.15.3-56dfc2?labelColor=10263c" alt="Karpenter 1.15.3">
+  <img src="https://img.shields.io/badge/Terraform-1.6%2B-b4a4ff?labelColor=10263c" alt="Terraform 1.6 or later">
+</p>
+
+<p align="center">
+  <b><a href="#demo">Demo</a> · <a href="docs/SpotGuard.pdf">Presentation (PDF)</a> · <a href="#results">Results</a> · <a href="#architecture">Architecture</a> · <a href="#quick-start">Quick start</a> · <a href="#documentation">Docs</a></b>
+</p>
 
 # SpotGuard
 
-### Interruption-tolerant, cost-optimised Kubernetes on Amazon EC2 Spot
+What happens when AWS takes back a Spot instance **while your application is scaling up**?
 
-**Amazon EKS · Karpenter · chaos-tested with AWS FIS · measured with Prometheus & Grafana**
+During our second EKS test session, EC2 reclaimed a worker 40 seconds into a load test. Karpenter launched a new Spot worker and added On-Demand capacity for the extra pods. **All 562 probe requests succeeded** in the five minutes after the warning.
 
-[![CI](https://github.com/Ridadata/spotguard-eks/actions/workflows/ci.yaml/badge.svg)](https://github.com/Ridadata/spotguard-eks/actions/workflows/ci.yaml)
-![Amazon EKS](https://img.shields.io/badge/Amazon%20EKS-1.36-FF9900?logo=amazoneks&logoColor=white)
-![Karpenter](https://img.shields.io/badge/Karpenter-1.15.3-4B32C3)
-![Terraform](https://img.shields.io/badge/Terraform-%E2%89%A51.6-7B42BC?logo=terraform&logoColor=white)
-![Prometheus](https://img.shields.io/badge/Prometheus%20%2B%20Grafana-kube--prometheus--stack-E6522C?logo=prometheus&logoColor=white)
-![Status](https://img.shields.io/badge/status-tests%20complete-brightgreen)
+## Demo
 
-ENSAH · Data Engineering · *Cloud Computing, DataOps & MLOps* (Pr. H. ROUTAIB) · 2026/2027<br/>
-**Team:** Rida ADERKANE · Mohamed Amine EL ABIDI
+[![Accelerated demo showing the interruption path, Karpenter events, availability and replacement times](docs/images/reclaim.gif)](docs/SpotGuard.pdf)
 
-[Overview](#overview) · [Architecture](#architecture) · [Quick start](#quick-start) · [Tests](#interruption-tests) ·
-[Cost](#cost) · [Safety](#safety-and-cost-controls) · [Limitations](#known-limitations) · [Docs](#documentation)
+*Excerpt from the three-minute project demo, 00:30–01:20 at 4× speed.* [Read the 20 slides](docs/SpotGuard.pdf) · [Inspect the live terminal capture](docs/figures/s2/screenshots/05-r1-real-interruption-and-t6-scale-out-panes.png) · [Follow the event log](docs/analysis-s2.md)
 
-</div>
+## Results
 
----
+Across five interruptions with advance warning, **2,911 of 2,911 probes succeeded**. When we terminated a worker without warning, the service briefly ran on three of six replicas and one probe failed.
 
-## Overview
+| Interruption | Runs | Successful probes | Replacement ready after warning |
+|:--|--:|--:|--:|
+| Simulated notice via SQS | 3 | 1,759 / 1,759 | 33.1–41.2 s |
+| AWS Fault Injection Service | 1 | 590 / 590 | 39.0 s |
+| Unplanned EC2 reclaim | 1 | 562 / 562 | 42.7 s |
+| Termination without warning | 1 | 585 / 586 | No warning |
 
-Spot Instances sell spare Amazon EC2 capacity at up to 90 % off the On-Demand price, but AWS can reclaim
-them with a **2-minute notice**. **SpotGuard** shows how to run containerised applications on Spot **without
-losing requests**, and measures how much it saves.
+Each run uses a fixed 300-second window at about two probes per second. The FIS clock above starts when the notice arrived, 25.3 seconds after the experiment began. Two sessions in one region are too small a sample to predict production availability.
 
-- **Amazon EKS** cluster created with **eksctl**; application nodes provisioned on demand by **Karpenter**
-  on diversified Spot capacity, with automatic **On-Demand fallback**.
-- **Interruption tolerance in layers:** EventBridge → SQS → Karpenter (taint, drain, replace before the
-  reclaim), PodDisruptionBudget, graceful shutdown, readiness gates, critical components on On-Demand.
-- **Proof, not claims:** an availability probe (≈ 2 req/s), chaos tests (simulated and real AWS FIS
-  interruptions), Prometheus/Grafana dashboards and a Spot vs On-Demand cost analysis.
-- **Everything as code:** Terraform, eksctl, Helm, Kubernetes manifests, scripts and CI; full teardown
-  verified by a read-only leftover check.
+[Compare all six runs (CSV)](docs/data/campaign/interruption-comparison.csv) · [Read the test protocols](docs/testing.md) · [Check the measurement windows](docs/RESULTS.md)
 
-### Results
+<details>
+<summary><strong>Compare interruption timing and autoscaling</strong></summary>
 
-| Metric | Target | Measured (Sessions 1 and 2, 2026-12-05/06) |
-|---|---|---|
-| Availability during a Spot interruption with notice (T2 ×3, T3 with AWS FIS, **R1: a real AWS reclaim**) | ≥ 99.9 % | **100 %** in all 5 runs, 0 failed requests |
-| Replacement node Ready after the interruption notice | ~1 min | **33–43 s**; old node gone 79–92 s after the notice, before the 120 s reclaim |
-| Same loss **without** notice (T4 baseline) | – | 99.83 % over the fixed 300 s window (99.82 % over the availability-report window), 1 failed request, 3 of 6 pods for ~60 s |
-| Autoscaling under load (T6: HPA + Karpenter) | scale out, stay within limits | 6 → 11 pods, 1 On-Demand fallback node, NodePool limits held, **0 failed requests** in 2 936 |
-| Savings on application nodes vs. all On-Demand | > 50 % | **67.6 % / 68.8 %** (live, S1 / S2); whole cluster 29.7 % / 31.1 % (calculated) |
-| Resources left after cleanup | 0 | **0** after each session, verified twice by `make leftovers` |
-| Cost of the two test sessions | covered by the credits | **$0.62** AWS-reported before credits, **$0 net** (provisional, account-level); $0.74 calculated |
+![Time to detection, replacement and retirement across six runs](docs/figures/campaign/c2-milestones-all-interruptions.png)
 
-> Details, figures and data classes (measured / calculated / projection): [docs/RESULTS.md](docs/RESULTS.md),
-> [docs/analysis-s1.md](docs/analysis-s1.md) and [docs/analysis-s2.md](docs/analysis-s2.md) (with the comparison of
-> all 6 interruption runs).
+Under CPU load, the Horizontal Pod Autoscaler requested 11 replicas. The configured capacity limits allowed nine to run, leaving two pending. The probe recorded 2,936 successful requests during the load test, including the real reclaim.
 
-<p align="center">
-  <a href="docs/figures/campaign/c2-milestones-all-interruptions.png"><img src="docs/figures/campaign/c2-milestones-all-interruptions.png"
-     alt="Milestones of the 6 interruption runs: notice, detection, replacement node Ready and old node gone, in seconds after the notice" width="49%"></a>
-  <a href="docs/figures/s2/a6-t6-autoscaling.png"><img src="docs/figures/s2/a6-t6-autoscaling.png"
-     alt="T6: HPA replicas, Spot and On-Demand nodes and Pending pods during the load test, with the real interruption R1" width="49%"></a>
-  <br/>
-  <a href="docs/figures/s2/screenshots/05-r1-real-interruption-and-t6-scale-out-panes.png"><img src="docs/figures/s2/screenshots/05-r1-real-interruption-and-t6-scale-out-panes.png"
-     alt="Live terminal panes during R1, a genuine AWS Spot reclaim: nodes, availability probe, NodeClaims and HPA, Karpenter decisions" width="98%"></a>
-</p>
-<p align="center"><sub>
-  Milestones of all 6 interruption runs (MEASURED) · T6 autoscaling with NodePool limits as a cost guardrail ·
-  live capture of R1, a <b>genuine</b> AWS Spot reclaim handled with 0 failed requests.
-  More: <a href="docs/figures/">docs/figures/</a>.
-</sub></p>
+![Desired replicas, available capacity and pending pods during the load test](docs/figures/s2/a6-t6-autoscaling.png)
 
-### Project status
-
-| Area | Status |
-|---|---|
-| Application, Kubernetes manifests, Karpenter NodePools, eksctl config, Terraform | ✅ done, validated in CI |
-| Safety tooling: identity guards, verified cleanup, leftover check, read-only account check | ✅ done |
-| AWS account readiness (IAM operator user, `aws login`, quotas, Spot permissions) | ✅ done (72 PASS) |
-| Test campaign T1–T5 and measurements (Session 1) | ✅ done, cleanup verified |
-| T2 run 3 and T6 autoscaling (Session 2) | ✅ done, cleanup verified (plus a genuine Spot interruption, handled with 0 failures) |
-| Billing check (Cost Explorer, 2026-12-07) | ✅ $0.62 before credits, $0 net; provisional until the December invoice |
-| Report figures and evidence | ✅ figures generated from the measured data ([docs/figures/](docs/figures/)), session screenshots ([docs/figures/s2/screenshots/](docs/figures/s2/screenshots/)), masked raw logs ([docs/data/](docs/data/)) |
-| Technical freeze | ✅ release `v1.0.0` (2026-12-07): no further infrastructure change or experiment |
-| Video (from the Session 2 recordings; Session 3 only if a gap remains), report, slides | ⏳ in progress |
-
----
-
-## Architecture
-
-<p align="center">
-  <a href="docs/images/spotguard-architecture.png">
-    <img src="docs/images/spotguard-architecture.png"
-         alt="SpotGuard AWS architecture: EKS in us-east-1 with an On-Demand system node group running Karpenter, Prometheus, Grafana and the availability probe; a Spot NodePool and an On-Demand fallback NodePool; EventBridge and SQS deliver Spot interruption notices; ECR, CloudFormation, Budgets and AWS FIS around the cluster"
-         width="100%">
-  </a>
-</p>
-
-- **Cluster:** Amazon EKS 1.36 in `us-east-1`, in an eksctl VPC with 2 Availability Zones. Every node runs in the
-  public subnets; the private subnets that eksctl also creates stay unused (no NAT gateway, so no hourly NAT cost).
-- **System node group:** one On-Demand `t3.large`. It runs what must never be interrupted: Karpenter,
-  Prometheus, Grafana and the availability probe.
-- **Application nodes:** created on demand by Karpenter with **EC2 CreateFleet** (*price-capacity-optimized*).
-  - NodePool `spot`: weight 100, `c`/`m`/`r` `.large` types, limit 4 vCPU.
-  - NodePool `on-demand`: weight 10, limit 2 vCPU, used only when Spot capacity or the Spot limit runs out.
-- **Interruption path:** Amazon EC2 (or AWS FIS during tests) → **EventBridge** rules → **SQS** queue
-  `spotguard` → Karpenter controller.
-- **Provisioning:**
-  - Terraform creates the ECR repository and the AWS FIS experiment template (budgets are optional).
-  - `make cluster` deploys Karpenter's official CloudFormation stack (IAM roles, SQS queue, EventBridge rules),
-    then the EKS cluster with eksctl.
-
-### How a Spot interruption is handled
-
-| Time (design target) | What happens |
-|---|---|
-| **0 s** | EC2 sends the **2-minute Spot interruption warning** (in tests: AWS FIS, or a message injected into SQS) |
-| ~1 s | EventBridge forwards it to the SQS queue; Karpenter reads it |
-| a few s | Karpenter taints the node and launches a **replacement in parallel** (Spot first, On-Demand fallback) |
-| ~1 min | The replacement node is Ready; pods are drained **one at a time** (PDB `maxUnavailable: 1`) |
-| per pod | Readiness turns to 503, `preStop` waits 5 s, the Service sends traffic only to Ready pods |
-| **120 s** | EC2 reclaims the instance: no request should be lost (target ≥ 99.9 % availability) |
-
-Sequence diagram, component placement, design decisions and sizing against the quotas:
-**[docs/architecture.md](docs/architecture.md)**.
-
----
-
-## Tech stack
-
-| Area | Tool | Version | Role |
-|---|---|---|---|
-| Kubernetes | Amazon EKS | 1.36 | Managed control plane |
-| Cluster lifecycle | eksctl | ≥ 0.230 | VPC, cluster, system node group, add-ons, Pod Identity |
-| Node autoscaling | Karpenter | 1.15.3 | Spot provisioning, interruption handling, consolidation |
-| Infrastructure as code | Terraform (AWS provider `~> 6.0`) | ≥ 1.6 | ECR, AWS FIS experiment template, optional budgets |
-| Containers | Docker → Amazon ECR | — | `spot-demo` image (`linux/amd64`, non-root) |
-| Observability | kube-prometheus-stack | 94.3.0 | Prometheus, Grafana, dashboards as code |
-| Chaos engineering | AWS FIS + SQS injection | — | Real and simulated Spot interruptions |
-| Access | AWS IAM + `aws login` | AWS CLI ≥ 2.32 | Temporary credentials, scoped operator policies, guardrails |
-| CI | GitHub Actions | — | shellcheck, unit tests, kubeconform, terraform validate, gitleaks, Docker build |
-
----
-
-## Quick start
-
-### 1. Local checks: no AWS account needed
-
-```bash
-make check        # shell syntax + shellcheck, Python syntax + unit tests, YAML, kubeconform, terraform fmt, secrets
-make app-run      # demo app on http://localhost:8080 (Ctrl+C shows the graceful drain)
-make docker-build # container image (linux/amd64)
-```
-
-Workstation setup (WSL2 Ubuntu, tool versions, install commands): **[docs/setup.md](docs/setup.md)**.
-
-### 2. AWS session
-
-> [!WARNING]
-> The project runs on a personal AWS account: Free Tier credits first, then a real card. Every command
-> that creates, changes or deletes a resource must be **explicitly approved** before it runs, and **every
-> session ends with `make cleanup`**. The full stack costs about **$0.28/hour**; a forgotten cluster costs
-> ~$200/month.
-
-```bash
-aws login --profile ensah-login --remote   # every 12 h: temporary credentials, no access keys (docs/setup.md)
-make account-check                     # once: read-only readiness check (plan, SCPs, quotas, CreateFleet, IAM, budgets)
-make env-local                         # once: env.local.sh from STS (the account ID is never printed)
-source ./env.sh                        # every terminal: variables + identity guard (profile, account, never root)
-make leftovers                         # read-only: nothing must be running before you start
-make tf-plan && make tf-apply          # once: ECR, FIS template (budgets optional: no duplicate of console budgets)
-make up                                # phases 2-5: cluster, monitoring, Karpenter, image, app (~30 min)
-make interrupt && make report SINCE=<t0 printed by the script>   # test T2
-make cleanup                           # MANDATORY: deletes everything, then verifies nothing is left
-```
-
-Account type, IAM user and authentication: **[docs/setup.md](docs/setup.md)**. Step-by-step operations,
-checks and screenshots to take: **[docs/runbook.md](docs/runbook.md)**.
-
----
-
-## Interruption tests
-
-| Test | What happens | Expected outcome |
-|---|---|---|
-| **T1** Provisioning | 6 pods Pending → Karpenter launches 2 Spot nodes | Nodes Ready in ~1 min, 3 pods each |
-| **T2** Simulated interruption | Interruption message injected into the SQS queue | Drain + replacement, probe stays at 100 % |
-| **T3** Real interruption | AWS FIS interrupts one Spot instance | Same as T2, end to end with EC2 |
-| **T4** Brutal loss | Instance terminated without notice | Some failed requests: the baseline that shows the notice matters |
-| **T5** Fallback | Spot limit reached → On-Demand node, then consolidation | Automatic fallback and return to Spot |
-| **T6** Autoscaling *(optional)* | HPA + Karpenter under CPU load | Scale-out capped by the NodePool limits |
-
-Protocols, measurements and result tables: **[docs/testing.md](docs/testing.md)**.
-
----
+</details>
 
 ## Cost
 
-| Item (us-east-1) | Design estimate, $/h (before the sessions) | As run, $/h (Session 1, 12:23 UTC) |
-|---|---|---|
-| EKS control plane (standard support) | 0.100 | 0.1000 (CALCULATED, list price) |
-| System node t3.large On-Demand | 0.083 | 0.0832 (CALCULATED, list price) |
-| 2 Spot application nodes (`.large`) | ≈ 0.070 | **0.0523** (MEASURED, Karpenter price estimates) |
-| Public IPv4 + EBS gp3 | ≈ 0.023 | 0.0227 (CALCULATED, list prices) |
-| **Total while running** | **≈ 0.28** | **0.2582** (CALCULATED) |
+In session two, Karpenter's price estimates put the two Spot workers **68.8% below** equivalent On-Demand capacity. Including the control plane, system node, storage and public IPv4 reduced the estimated saving to **31.1% for the whole cluster**.
 
-- **Session 1:** cluster lifetime 1 h 23 min, **≈ $0.37 calculated**, **$0.25 AWS-reported**.
-- **Session 2:** 1 h 44 min, **≈ $0.37 calculated**, **$0.37 AWS-reported**.
-- AWS-reported means Cost Explorer before credits: account-level, rounded and provisional. The $0.62 was fully
-  covered by the promotional credits ($0 net). Reconciliation:
-  [docs/analysis-s2.md §11](docs/analysis-s2.md#11-calculated-vs-aws-reported-cost-campaign).
-- **Not created at all:** NAT gateway, load balancer, CloudWatch Logs, persistent volumes, paid FIS reports.
-- `make costs` measures live Spot and On-Demand prices and projects a 10-node cluster; Grafana shows the live
-  hourly cost and savings.
+[![Session two cost comparison for workers and the full cluster](docs/figures/s2/a4-cost-application-vs-cluster.png)](docs/analysis-s2.md)
 
-Method and discussion: **[docs/cost-analysis.md](docs/cost-analysis.md)**.
+| Compared with all On-Demand | Session 1 | Session 2 |
+|:--|--:|--:|
+| Application worker savings from live price estimates | 67.6% | 68.8% |
+| Calculated cluster savings | 29.7% | 31.1% |
+| AWS Cost Explorer charges before credits | $0.25 | $0.37 |
 
----
+Cost Explorer showed **$0.62 before credits** across both days and **$0 net** after credits. These provisional, account-wide figures do not separate Spot from On-Demand. [See the billing reconciliation](docs/data/campaign/cost-reconciliation.csv) and [cost model](docs/cost-analysis.md).
 
-## Safety and cost controls
+## Architecture
 
-- **Temporary credentials only:** an IAM user signs in with `aws login` (MFA); no access keys exist. Its
-  permissions are scoped to the project's resource names, with explicit denies on purchases and on every
-  region but `us-east-1` ([iam/](iam/)).
-- **Identity guard** (`env.sh`, `scripts/lib/common.sh`): every script refuses root credentials, the wrong
-  account (`EXPECTED_ACCOUNT_ID`) and the wrong kubectl context; Terraform refuses any other account.
-- **Hard caps:** NodePool `limits.cpu` and the account's vCPU quotas bound what Karpenter can launch.
-- **Budgets:** measured **before credits**, so alerts fire even while credits pay the bill. They can live in
-  the console or come from Terraform (`enable_account_budget`), never both. A budget is an alert, not a limit.
-- **Tagging:** every taggable billable resource carries `project=spotguard` (eksctl, Karpenter,
-  Terraform, the CloudFormation stack and FIS experiments).
-- **Verified teardown:** `make cleanup` deletes in dependency order, with fallbacks, and ends with
-  `scripts/check-leftovers.sh`, which exits non-zero if anything remains.
-- **Least privilege:** the FIS role can only interrupt this cluster's Spot nodes; the app's RBAC is `get nodes`.
+[![EKS architecture with a dedicated On-Demand system node, Spot application workers, an On-Demand fallback pool and an EventBridge to SQS interruption path](docs/images/spotguard-architecture.png)](docs/images/spotguard-architecture.png)
 
----
+1. **Detect the interruption.** EventBridge routes the EC2 warning to SQS. Karpenter taints the affected node to stop new pods landing there.
+2. **Replace capacity.** Karpenter provisions a worker while draining the old one. The preferred Spot pool has a 4 vCPU limit. The On-Demand fallback pool adds up to 2 vCPUs.
+3. **Keep serving.** A disruption budget limits voluntary evictions. Readiness checks and graceful shutdown let healthy replicas handle requests during the drain.
+4. **Measure the impact.** A separate On-Demand node hosts the probe, Karpenter, Prometheus and Grafana so the application worker can disappear without taking the measurement tools with it.
 
-## Known limitations
+[Explore the design decisions](docs/architecture.md) · [View the Grafana dashboard](docs/figures/s2/dashboard-overview.png) · [Inspect the NodePools](karpenter/)
 
-- **Small samples:** two sessions, one region (`us-east-1`), `.large` nodes, about 2 requests/s. T2 ran 3 times;
-  T3, T4 and the real interruption R1 once each. The results show the mechanism works; they are not statistics.
-- **Savings source:** the 67.6 % / 68.8 % come from Karpenter's live price estimates (MEASURED). The bill was read
-  by service, not by purchase option, so it does not split Spot from On-Demand.
-- **Billing figures:** AWS-reported, account-level (not filtered on the project tag), rounded and provisional
-  until the December invoice. The FIS charge we calculated does not appear; the cause is not determined.
-- **Demonstration design, not production:** public subnets without NAT and a single On-Demand system node.
-  Production would use private subnets and at least two system nodes.
-- **Future work (deferred hardening):**
-  - CI actions pinned by commit SHA, tool downloads with verified checksums, base image and add-ons pinned by
-    digest or version;
-  - IAM narrowed from `eks:*` / `fis:*` to the cluster and template;
-  - immutable ECR tags;
-  - figure regeneration in CI;
-  - node public IP addresses masked in the exports and a licence, if the repository becomes public.
+## Quick start
 
-Details: [docs/analysis-s2.md §9–11](docs/analysis-s2.md), [docs/architecture.md](docs/architecture.md).
+### Try the app locally
 
----
+Use Bash with Python 3.10+ and Make. No AWS account is required. See [workstation setup](docs/setup.md) for optional validation tools.
 
-## Repository layout
-
-```text
-.
-├── app/                 Demo web app (Python stdlib) + Dockerfile
-├── cluster/             eksctl cluster config (+ managed Spot node group variant)
-├── karpenter/           EC2NodeClass + Spot / On-Demand NodePools
-├── k8s/                 Namespace, RBAC, Deployment, Service, PDB, PodMonitor, probe, HPA, test workloads
-├── monitoring/          kube-prometheus-stack values + Grafana dashboard generator
-├── terraform/           ECR, AWS FIS template, optional budgets
-├── iam/                 Operator IAM policies (scoped permissions + guardrails) for the aws-login user
-├── scripts/             Deployment phases, chaos tests, reports, cleanup, checks (lib/ = shared guards)
-├── tests/               Unit tests (stdlib unittest)
-├── docs/                Architecture, setup, runbook, testing, costs, deliverables, audit (images/ = diagrams)
-├── .github/             CI workflow + pull request template
-├── .claude/             Claude Code team settings and project skills (see CLAUDE.md)
-├── Makefile             `make help` lists every task
-└── env.sh               Shared variables + AWS identity guard (`source ./env.sh`)
+```bash
+git clone https://github.com/Ridadata/spotguard-eks.git
+cd spotguard-eks
+make check
+make app-run
 ```
 
----
+Open [localhost:8080](http://localhost:8080) or run these checks in a second terminal. Press Ctrl+C in the first terminal to start graceful shutdown.
+
+```bash
+curl -fsS http://127.0.0.1:8080/readyz
+curl -fsS http://127.0.0.1:8080/metrics
+```
+
+### Reproduce the AWS experiment
+
+> [!WARNING]
+> This lab creates billable AWS resources and deliberately interrupts instances. Use an isolated account, review the operator policies and confirm your identity and region before provisioning. Budget alerts do not cap spending.
+
+Follow the [account setup](docs/setup.md) and [session runbook](docs/runbook.md). Run `make account-check` before deployment. End every session with `make cleanup` and verify the result with `make leftovers`. Both recorded sessions ended with zero project resources detected by that check.
+
+### Deployment limits
+
+The lab uses public subnets, one system node and broad operator permissions including `eks:*` and `fis:*`. Keep the demo service internal. Its unauthenticated `/burn` endpoint deliberately consumes CPU. Review [security guidance](SECURITY.md) before adapting the lab.
 
 ## Documentation
+
+The [recorded data](docs/data/) and [figures](docs/figures/) accompany the December 2026 experiments. Public IPs in the node text exports use consistent documentation addresses from `192.0.2.0/24`. Historical planning documents describe the project at the time of each session.
 
 | Document | Content |
 |---|---|
@@ -301,6 +132,8 @@ Details: [docs/analysis-s2.md §9–11](docs/analysis-s2.md), [docs/architecture
 ---
 
 ## Team
+
+ENSAH · Data Engineering · 2026/2027
 
 | Member | GitHub | Main areas |
 |---|---|---|
