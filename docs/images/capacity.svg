@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 405" width="1200" height="405" font-family="Segoe UI, Arial, sans-serif">
+<title>Where did the extra pods go?</title><desc>Session 2  /  Application workers only. Each square represents one replica.</desc>
+<rect width="1200" height="405" rx="20" fill="#0b1c30"/>
+<text x="44" y="56" font-size="33" fill="#f6fbff" font-weight="700" text-anchor="start">Where did the extra pods go?</text>
+<text x="44" y="94" font-size="21" fill="#bbd1e6" font-weight="400" text-anchor="start">Session 2  /  Application workers only. Each square represents one replica.</text>
+<rect x="40" y="123" width="360" height="242" rx="13" fill="#132b43"/>
+<text x="62" y="159" font-size="18" fill="#87baff" font-weight="600" text-anchor="start">01:22 UTC</text>
+<text x="62" y="195" font-size="26" fill="#f4f9ff" font-weight="700" text-anchor="start">Before load</text>
+<rect x="62" y="219" width="41" height="33" rx="6" fill="#65e9cc"/>
+<rect x="114" y="219" width="41" height="33" rx="6" fill="#65e9cc"/>
+<rect x="166" y="219" width="41" height="33" rx="6" fill="#65e9cc"/>
+<rect x="218" y="219" width="41" height="33" rx="6" fill="#65e9cc"/>
+<rect x="270" y="219" width="41" height="33" rx="6" fill="#65e9cc"/>
+<rect x="322" y="219" width="41" height="33" rx="6" fill="#65e9cc"/>
+<text x="62" y="340" font-size="21" fill="#65e9cc" font-weight="600" text-anchor="start">6 Spot</text>
+<rect x="420" y="123" width="360" height="242" rx="13" fill="#132b43"/>
+<text x="442" y="159" font-size="18" fill="#87baff" font-weight="600" text-anchor="start">01:26 UTC</text>
+<text x="442" y="195" font-size="26" fill="#f4f9ff" font-weight="700" text-anchor="start">Under load</text>
+<rect x="442" y="219" width="41" height="33" rx="6" fill="#65e9cc"/>
+<rect x="494" y="219" width="41" height="33" rx="6" fill="#65e9cc"/>
+<rect x="546" y="219" width="41" height="33" rx="6" fill="#65e9cc"/>
+<rect x="598" y="219" width="41" height="33" rx="6" fill="#65e9cc"/>
+<rect x="650" y="219" width="41" height="33" rx="6" fill="#65e9cc"/>
+<rect x="702" y="219" width="41" height="33" rx="6" fill="#65e9cc"/>
+<rect x="442" y="266" width="41" height="33" rx="6" fill="#87baff"/>
+<rect x="494" y="266" width="41" height="33" rx="6" fill="#87baff"/>
+<rect x="546" y="266" width="41" height="33" rx="6" fill="#87baff"/>
+<rect x="598" y="266" width="41" height="33" rx="6" fill="#ffbc6b"/>
+<rect x="650" y="266" width="41" height="33" rx="6" fill="#ffbc6b"/>
+<text x="442" y="340" font-size="21" fill="#65e9cc" font-weight="600" text-anchor="start">6 Spot + 3 On-Demand</text>
+<text x="729" y="340" font-size="19" fill="#ffbc6b" font-weight="600" text-anchor="middle">2 waiting</text>
+<rect x="800" y="123" width="360" height="242" rx="13" fill="#132b43"/>
+<text x="822" y="159" font-size="18" fill="#87baff" font-weight="600" text-anchor="start">01:48 UTC</text>
+<text x="822" y="195" font-size="26" fill="#f4f9ff" font-weight="700" text-anchor="start">After consolidation</text>
+<rect x="822" y="219" width="41" height="33" rx="6" fill="#65e9cc"/>
+<rect x="874" y="219" width="41" height="33" rx="6" fill="#65e9cc"/>
+<rect x="926" y="219" width="41" height="33" rx="6" fill="#65e9cc"/>
+<rect x="978" y="219" width="41" height="33" rx="6" fill="#65e9cc"/>
+<rect x="1030" y="219" width="41" height="33" rx="6" fill="#65e9cc"/>
+<rect x="1082" y="219" width="41" height="33" rx="6" fill="#65e9cc"/>
+<text x="822" y="340" font-size="21" fill="#65e9cc" font-weight="600" text-anchor="start">6 Spot</text>
+</svg>

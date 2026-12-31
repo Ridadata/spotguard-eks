@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 475" width="1200" height="475" font-family="Segoe UI, Arial, sans-serif">
+<title>How much of the warning window did we use?</title><desc>Seconds from the warning to each milestone across five runs. The reference window is 120 seconds.</desc>
+<rect width="1200" height="475" rx="20" fill="#0b1c30"/>
+<text x="44" y="56" font-size="33" fill="#f6fbff" font-weight="700" text-anchor="start">How much of the warning window did we use?</text>
+<text x="44" y="94" font-size="21" fill="#bbd1e6" font-weight="400" text-anchor="start">Seconds from the warning to each milestone across five runs. The reference window is 120 seconds.</text>
+<rect x="44" y="126" width="18" height="18" rx="6" fill="#65e9cc"/>
+<text x="72" y="143" font-size="21" fill="#bbd1e6" font-weight="400" text-anchor="start">Replacement ready</text>
+<rect x="320" y="126" width="18" height="18" rx="6" fill="#87baff"/>
+<text x="348" y="143" font-size="21" fill="#bbd1e6" font-weight="400" text-anchor="start">Old node gone</text>
+<text x="1150" y="143" font-size="20" fill="#ffbc6b" font-weight="700" text-anchor="end">120 s</text>
+<rect x="280" y="165" width="2" height="270" rx="0" fill="#284259"/>
+<text x="280" y="459" font-size="18" fill="#bbd1e6" font-weight="400" text-anchor="middle">0 s</text>
+<rect x="492" y="165" width="2" height="270" rx="0" fill="#284259"/>
+<text x="492" y="459" font-size="18" fill="#bbd1e6" font-weight="400" text-anchor="middle">30 s</text>
+<rect x="704" y="165" width="2" height="270" rx="0" fill="#284259"/>
+<text x="704" y="459" font-size="18" fill="#bbd1e6" font-weight="400" text-anchor="middle">60 s</text>
+<rect x="916" y="165" width="2" height="270" rx="0" fill="#284259"/>
+<text x="916" y="459" font-size="18" fill="#bbd1e6" font-weight="400" text-anchor="middle">90 s</text>
+<rect x="1128" y="165" width="2" height="270" rx="0" fill="#ffbc6b"/>
+<text x="44" y="197" font-size="22" fill="#f4f9ff" font-weight="600" text-anchor="start">SQS simulation 1</text>
+<rect x="280" y="175" width="848" height="30" rx="6" fill="#182f47"/>
+<rect x="280" y="175" width="615.5066666666665" height="30" rx="6" fill="#87baff"/>
+<rect x="280" y="175" width="290.44000000000005" height="30" rx="6" fill="#65e9cc"/>
+<text x="558.44" y="197" font-size="20" fill="#072434" font-weight="700" text-anchor="end">41.1 s</text>
+<text x="883.5066666666665" y="197" font-size="20" fill="#072434" font-weight="700" text-anchor="end">87.1 s</text>
+<text x="44" y="251" font-size="22" fill="#f4f9ff" font-weight="600" text-anchor="start">SQS simulation 2</text>
+<rect x="280" y="229" width="848" height="30" rx="6" fill="#182f47"/>
+<rect x="280" y="229" width="652.9600000000002" height="30" rx="6" fill="#87baff"/>
+<rect x="280" y="229" width="291.14666666666676" height="30" rx="6" fill="#65e9cc"/>
+<text x="559.1466666666668" y="251" font-size="20" fill="#072434" font-weight="700" text-anchor="end">41.2 s</text>
+<text x="920.9600000000002" y="251" font-size="20" fill="#072434" font-weight="700" text-anchor="end">92.4 s</text>
+<text x="44" y="305" font-size="22" fill="#f4f9ff" font-weight="600" text-anchor="start">SQS simulation 3</text>
+<rect x="280" y="283" width="848" height="30" rx="6" fill="#182f47"/>
+<rect x="280" y="283" width="555.4399999999999" height="30" rx="6" fill="#87baff"/>
+<rect x="280" y="283" width="233.90666666666675" height="30" rx="6" fill="#65e9cc"/>
+<text x="501.90666666666675" y="305" font-size="20" fill="#072434" font-weight="700" text-anchor="end">33.1 s</text>
+<text x="823.4399999999999" y="305" font-size="20" fill="#072434" font-weight="700" text-anchor="end">78.6 s</text>
+<text x="44" y="359" font-size="22" fill="#f4f9ff" font-weight="600" text-anchor="start">AWS FIS</text>
+<rect x="280" y="337" width="848" height="30" rx="6" fill="#182f47"/>
+<rect x="280" y="337" width="605.6133333333333" height="30" rx="6" fill="#87baff"/>
+<rect x="280" y="337" width="275.6" height="30" rx="6" fill="#65e9cc"/>
+<text x="543.6" y="359" font-size="20" fill="#072434" font-weight="700" text-anchor="end">39.0 s</text>
+<text x="873.6133333333333" y="359" font-size="20" fill="#072434" font-weight="700" text-anchor="end">85.7 s</text>
+<text x="44" y="413" font-size="22" fill="#f4f9ff" font-weight="600" text-anchor="start">Real reclaim</text>
+<rect x="280" y="391" width="848" height="30" rx="6" fill="#182f47"/>
+<rect x="280" y="391" width="627.52" height="30" rx="6" fill="#87baff"/>
+<rect x="280" y="391" width="301.74666666666667" height="30" rx="6" fill="#65e9cc"/>
+<text x="569.7466666666667" y="413" font-size="20" fill="#072434" font-weight="700" text-anchor="end">42.7 s</text>
+<text x="895.52" y="413" font-size="20" fill="#072434" font-weight="700" text-anchor="end">88.8 s</text>
+</svg>
